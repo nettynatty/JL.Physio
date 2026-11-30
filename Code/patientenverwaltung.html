@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JL Physio – Patient:innenverwaltung</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="patientenverwaltung.css" />
+  <script src="patientenverwaltung.js" defer></script>
+</head>
+<body>
+
+
+  <header>
+    <div class="header-top">
+      <a href="startseite_therapeutin.html" class="brand" aria-label="JL Physio Startseite">
+        <img src="logo.png" alt="JL Physio Logo" class="brand-logo-img" />
+      </a>
+
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="globalSearchInput" placeholder="Suche" aria-label="Globale Suche" />
+      </div>
+    </div>
+
+    <nav aria-label="Hauptnavigation">
+      <div class="nav-container">
+        <a href="startseite_therapeutin.html">Home</a>
+        <a href="patientenverwaltung.html" class="active" aria-current="page">Patient:innen</a>
+        <a href="uebungskatalog.html">Übungskatalog</a>
+      </div>
+    </nav>
+  </header>
+
+  <section class="hero-welcome">
+    <div class="hero-inner">
+      <h2>Patient:innen</h2>
+      <p>
+        Hier kannst du deine Patient:innen im Blick behalten, ihre Übungspläne warten und ihr Feedback einsehen.
+      </p>
+    </div>
+  </section>
+
+
+  <!--Hauptbereich-->
+  <main>
+    <div class="action-bar">
+      <button type="button" class="btn btn-primary" data-modal-open="modalNewPatient">
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+        Neue:r Patient:in
+      </button>
+      <button type="button" class="btn btn-secondary" data-modal-open="modalCreatePlan">
+        <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+        Plan erstellen
+      </button>
+      <button type="button" class="btn btn-prev" data-modal-open="modalCreatePdf">
+        <i class="fa-regular fa-file-pdf" aria-hidden="true"></i>
+        PDF erstellen
+      </button>
+    </div>
+
+    <div class="patient-workspace">
+      <aside class="patient-list-panel" aria-labelledby="patientListHeading">
+        <div class="section-header-styled">
+          <div>
+            <span class="section-kicker">Übersicht</span>
+            <h2 class="section-title" id="patientListHeading">Patient:innen</h2>
+          </div>
+          <div class="section-line"></div>
+          <span class="section-meta" id="patientCountMeta">0 von 0 angezeigt</span>
+        </div>
+
+        <div class="search-box search-box-full">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="patientSearchInput"
+            placeholder="Patient:innen durchsuchen"
+            autocomplete="off"
+          />
+        </div>
+
+        <ul class="patient-list" id="patientList" role="listbox" aria-label="Patient:innenliste">
+          <!-- dynamische Befüllung -->
+        </ul>
+      </aside>
+
+      <section aria-live="polite">
+        <div class="section-header-styled">
+          <div>
+            <span class="section-kicker">Digitale Kartei</span>
+            <h2 class="section-title" id="detailTitle">Patientenakte</h2>
+          </div>
+          <div class="section-line"></div>
+          <span class="patient-id-badge" id="detailPatientIdBadge">pat-1</span>
+        </div>
+
+        <!-- Persönliche Daten Card -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h3>Persönliche Daten</h3>
+              <p class="card-subtitle">Stammdaten der ausgewählten Person</p>
+            </div>
+            <div class="card-header-actions">
+              <button type="button" class="btn btn-sm btn-ghost" data-modal-open="modalEditPatient">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                Bearbeiten
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnDeletePatient">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                Löschen
+              </button>
+            </div>
+          </div>
+
+          <dl class="personal-data-grid">
+            <div class="data-item">
+              <dt>Vorname</dt>
+              <dd id="detailFirstName">–</dd>
+            </div>
+            <div class="data-item">
+              <dt>Nachname</dt>
+              <dd id="detailLastName">–</dd>
+            </div>
+            <div class="data-item">
+              <dt>Geburtsdatum</dt>
+              <dd id="detailBirthdate">–</dd>
+            </div>
+            <div class="data-item">
+              <dt>E-Mail</dt>
+              <dd id="detailEmail">–</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Übungsplan Card -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h3>Übungsplan</h3>
+              <p class="card-subtitle" id="detailPlanSubtitle">0 Übungen zugewiesen</p>
+            </div>
+            <div class="card-header-actions">
+              <button type="button" class="btn btn-sm btn-prev" id="btnDownloadCurrentPdf">
+                <i class="fa-solid fa-download" aria-hidden="true"></i>
+                PDF Download
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" data-modal-open="modalCreatePlan">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                Bearbeiten
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnDeletePlan">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                Löschen
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive" id="planTableContainer">
+            <table class="plan-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Übung</th>
+                  <th>Dosierung</th>
+                  <th>Gewicht</th>
+                  <th>Hilfsmittel</th>
+                  <th>Pause</th>
+                  <th>Häufigkeit</th>
+                </tr>
+              </thead>
+              <tbody id="detailPlanTableBody">
+                <!-- dynamische Befüllung -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-plan-state" id="emptyPlanState" hidden>
+            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+            <p>Für diese:n Patient:in wurde noch kein Übungsplan hinterlegt.</p>
+            <button type="button" class="btn btn-sm btn-primary" data-modal-open="modalCreatePlan">
+              Jetzt Plan erstellen
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+
+  <footer>
+    <div class="footer-inner">
+      <span>© JL Physio – by Jasmin Lacher, BSc.</span>
+      <span class="footer-credit-right">Ihr digitaler Übungsbegleiter</span>
+    </div>
+  </footer>
+
+  <!-- Patienten anlegen Modal-->
+  <div class="modal-backdrop" id="modalNewPatient" role="dialog" aria-modal="true" aria-labelledby="titleNewPatient">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker">Einladung erstellen</span>
+          <h2 class="section-title" id="titleNewPatient">Neue:n Patient:in anlegen</h2>
+        </div>
+        <button type="button" class="modal-close" data-modal-close aria-label="Dialog schließen">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <form id="formNewPatient" class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="npId">ID</label>
+            <input type="text" id="npId" name="id" value="pat-6" readonly class="input-readonly" />
+          </div>
+          <div class="form-group">
+            <label for="npFirstName">Vorname *</label>
+            <input type="text" id="npFirstName" name="vorname" placeholder="Vorname eingeben" required />
+          </div>
+          <div class="form-group">
+            <label for="npLastName">Nachname *</label>
+            <input type="text" id="npLastName" name="nachname" placeholder="Nachname eingeben" required />
+          </div>
+          <div class="form-group">
+            <label for="npBirthdate">Geburtsdatum *</label>
+            <input type="date" id="npBirthdate" name="birthdate" required />
+          </div>
+          <div class="form-group form-group-full">
+            <label for="npEmail">E-Mail *</label>
+            <input type="email" id="npEmail" name="email" placeholder="name@beispiel.at" required />
+          </div>
+        </div>
+
+        <div class="info-callout">
+          <i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i>
+          <p>
+            Mit deinem Klick auf <strong>„Registrierungslink senden“</strong> wird der/die Patient:in angelegt und erhält automatisch eine E-Mail mit einem persönlichen Registrierungslink, um sich selbst ein Passwort zu setzen.
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-exit" data-modal-close>Abbrechen</button>
+          <button type="submit" class="btn btn-primary">
+            Registrierungslink senden
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Patientendaten bearbeiten Modal-->
+  <div class="modal-backdrop" id="modalEditPatient" role="dialog" aria-modal="true" aria-labelledby="titleEditPatient">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker">Stammdaten</span>
+          <h2 class="section-title" id="titleEditPatient">Patient:innendaten bearbeiten</h2>
+        </div>
+        <button type="button" class="modal-close" data-modal-close aria-label="Dialog schließen">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <form id="formEditPatient" class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="epFirstName">Vorname</label>
+            <input type="text" id="epFirstName" required />
+          </div>
+          <div class="form-group">
+            <label for="epLastName">Nachname</label>
+            <input type="text" id="epLastName" required />
+          </div>
+          <div class="form-group">
+            <label for="epBirthdate">Geburtsdatum</label>
+            <input type="text" id="epBirthdate" placeholder="TT.MM.JJJJ" />
+          </div>
+          <div class="form-group">
+            <label for="epEmail">E-Mail</label>
+            <input type="email" id="epEmail" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-exit" data-modal-close>Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Änderungen speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Plan erstellen/bearbeiten Modal-->
+  <div class="modal-backdrop" id="modalCreatePlan" role="dialog" aria-modal="true" aria-labelledby="titleCreatePlan">
+    <div class="modal-dialog modal-dialog-xl">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker">Trainingssteuerung</span>
+          <h2 class="section-title" id="titleCreatePlan">Übungsplan erstellen &amp; warten</h2>
+        </div>
+        <button type="button" class="modal-close" data-modal-close aria-label="Dialog schließen">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <form id="formCreatePlan" class="modal-body">
+        <div class="form-group">
+          <label for="planPatientSelect">Patient:in auswählen</label>
+          <select id="planPatientSelect" required>
+            <!--dynamische Befüllung -->
+          </select>
+        </div>
+
+        <div class="plan-builder-header">
+          <h3>Übungen &amp; Dosierung</h3>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnAddPlanExerciseRow">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Übung hinzufügen
+          </button>
+        </div>
+
+        <div class="builder-column-labels">
+          <span>Übung</span>
+          <span>Sätze</span>
+          <span>Wdh.</span>
+          <span>Gewicht</span>
+          <span>Hilfsmittel</span>
+          <span>Pause</span>
+          <span>Häufigkeit</span>
+          <span></span>
+        </div>
+
+        <div id="planBuilderList" class="exercise-builder-list">
+          <!-- dynamische Erstellung -->
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-exit" data-modal-close>Abbrechen</button>
+          <button type="submit" class="btn btn-primary">
+            Übungsplan speichern
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PDF erstellen Modal (für nicht-registrierte Patienten)-->
+  <div class="modal-backdrop" id="modalCreatePdf" role="dialog" aria-modal="true" aria-labelledby="titleCreatePdf">
+    <div class="modal-dialog modal-dialog-xl">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker">Schnellexport ohne Account</span>
+          <h2 class="section-title" id="titleCreatePdf">PDF erstellen</h2>
+        </div>
+        <button type="button" class="modal-close" data-modal-close aria-label="Dialog schließen">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <form id="formCreatePdf" class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="pdfPatientName">Vor- und Nachname (optional)</label>
+            <input type="text" id="pdfPatientName" placeholder="z. B. Maria Musterfrau" />
+          </div>
+          <div class="form-group">
+            <label for="pdfDate">Ausstellungsdatum</label>
+            <input type="date" id="pdfDate" />
+          </div>
+        </div>
+
+        <div class="plan-builder-header">
+          <h3>Übungen für den Ausdruck</h3>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnAddPdfExerciseRow">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Feld hinzufügen
+          </button>
+        </div>
+
+        <div class="builder-column-labels">
+          <span>Übung</span>
+          <span>Sätze</span>
+          <span>Wdh.</span>
+          <span>Gewicht</span>
+          <span>Hilfsmittel</span>
+          <span>Pause</span>
+          <span>Häufigkeit</span>
+          <span></span>
+        </div>
+
+        <div id="pdfBuilderList" class="exercise-builder-list">
+          <!-- dynamische Erstellung -->
+        </div>
+
+        <div class="form-group">
+          <label for="pdfNote">Anmerkungen für Patient:in (optional)</label>
+          <input type="text" id="pdfNote" placeholder="z. B. Bitte schmerzfrei ausführen …" />
+        </div>
+
+        <div class="info-callout">
+          <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+          <p>
+            Nach dem Download kannst du die PDF speichern, teilen und drucken.
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-exit" data-modal-close>Abbrechen</button>
+          <button type="submit" class="btn btn-primary">
+            PDF Download
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lösch-Bestätigung Modal-->
+  <div class="modal-backdrop" id="modalConfirmDelete" role="dialog" aria-modal="true" aria-labelledby="titleConfirmDelete">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker">Sicherheitsabfrage</span>
+          <h2 class="section-title" id="titleConfirmDelete">Löschen bestätigen</h2>
+        </div>
+        <button type="button" class="modal-close" data-modal-close aria-label="Dialog schließen">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p id="confirmDeleteText">Möchtest du diesen Eintrag wirklich unwiderruflich löschen?</p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-exit" data-modal-close>Abbrechen</button>
+          <button type="button" class="btn btn-danger-solid" id="btnConfirmDeleteExecute">
+            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+            Endgültig löschen
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info-Benachrichtigung -->
+  <div class="info-message" id="info-message" role="status" aria-live="polite"></div>
+
+  <!-- Druckbereich PDF-Export -->
+  <div id="pdfPrintSheet" class="pdf-print-sheet" aria-hidden="true"></div>
+
+</body>
+</html>
