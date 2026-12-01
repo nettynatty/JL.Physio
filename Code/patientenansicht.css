@@ -24,8 +24,6 @@
   /* Schriftarten */
   --font-heading: 'Playfair Display', Georgia, serif;
   --font-body: 'Lato', sans-serif;
-
-  color-scheme: only light;
 }
 
 * {
@@ -44,14 +42,13 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #faf8f5;
   background-image: linear-gradient(to bottom, rgba(250, 248, 245, 0.99), rgba(250, 248, 245, 0.99));
 }
 
 html, body {
   color-scheme: only light;
-  background-color: #faf8f5 !important; /* dein heller Creme-Ton */
-  color: #1a2e26 !important;
+  background-color: var(--bg-cream) !important;
+  color: var(--text-dark) !important;
 }
 
 /* Header */
@@ -61,29 +58,31 @@ header {
   position: sticky;
   top: 0;
   z-index: 1000;
+  overflow: hidden;
 }
 
 .header-top {
   width: 100%;
   max-width: 1440px;
+  height: 120px;
   margin: 0 auto;
-  padding: 16px 48px;
+  padding: 0 48px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 24px;
 }
 
-.brand {
-  display: block;
-  text-decoration: none;
-}
-
 .brand-logo-img {
   height: 300px;
   width: auto;
   display: block;
-  margin: -105px 0 -105px -20px;
+  margin-left: -20px;
+}
+
+.brand {
+  display: block;
+  text-decoration: none;
 }
 
 /* Welcome-Banner */
@@ -720,6 +719,11 @@ footer {
 }
 
 @media (max-width: 650px) {
+
+  .brand-logo-img {
+    height: 52px;
+  }
+
   .status-card {
     flex-direction: column-reverse;
     align-items: flex-start;
