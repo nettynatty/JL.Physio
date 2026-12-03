@@ -37,9 +37,6 @@ body {
   font-weight: 400;
   font-size: 15px;
   line-height: 1.55;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
 }
 
 /* Header & Navigation */
@@ -78,21 +75,16 @@ header {
   width: 220px;
 }
 
-.search-box-full {
-  width: 100%;
-  margin-bottom: 16px;
-}
-
 .search-box input {
   width: 100%;
-  padding: 9px 14px 9px 36px;
+  padding: 8px 14px 8px 36px;
   border: 1px solid var(--border-light);
   border-radius: 999px;
   background-color: var(--white);
   font-family: inherit;
   font-size: 13px;
   color: var(--text-dark);
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s;
 }
 
 .search-box input::placeholder {
@@ -133,7 +125,7 @@ nav {
   text-decoration: none;
   padding: 12px 4px;
   border-bottom: 2px solid transparent;
-  transition: color 0.2s ease, border-color 0.2s ease;
+  transition: color 0.2s, border-color 0.2s;
 }
 
 .nav-container a:hover {
@@ -148,7 +140,7 @@ nav {
 /* Willkommen-Banner */
 .hero-welcome {
   width: 100%;
-  min-height: clamp(240px, 22vw, 380px);
+  min-height: clamp(260px, 24vw, 420px);
   display: flex;
   align-items: flex-end;
   background-color: var(--primary-olive);
@@ -160,9 +152,9 @@ nav {
     ),
     url('willkommen-bild.jpg');
   background-size: cover;
-  background-position: center 45%;
+  background-position: center 15%;
   padding: 40px 0;
-  margin-bottom: 36px;
+  margin-bottom: 40px;
 }
 
 .hero-inner {
@@ -183,7 +175,6 @@ nav {
 .hero-welcome p {
   font-size: 16px;
   color: rgba(252, 251, 247, 0.95);
-  max-width: 680px;
 }
 
 /* Main Content & Überschriften */
@@ -374,6 +365,11 @@ h3 {
 .patient-list-panel {
   position: sticky;
   top: 120px;
+}
+
+.patient-list-panel .search-box {
+  width: 100%;
+  margin-bottom: 16px;
 }
 
 .patient-list {

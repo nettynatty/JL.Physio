@@ -36,7 +36,7 @@
     <div class="hero-inner">
       <h2>Patient:innen</h2>
       <p>
-        Hier kannst du deine Patient:innen im Blick behalten, ihre Übungspläne warten und ihr Feedback einsehen.
+        Hier kannst du deine Patient:innen im Blick behalten und ihre Übungspläne warten.
       </p>
     </div>
   </section>
@@ -49,9 +49,9 @@
         <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
         Neue:r Patient:in
       </button>
-      <button type="button" class="btn btn-secondary" data-modal-open="modalCreatePlan">
+      <button type="button" class="btn btn-prev" data-modal-open="modalCreatePlan">
         <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
-        Plan erstellen
+        Plan zuweisen
       </button>
       <button type="button" class="btn btn-prev" data-modal-open="modalCreatePdf">
         <i class="fa-regular fa-file-pdf" aria-hidden="true"></i>
@@ -189,19 +189,22 @@
   </main>
 
 
-  <footer>
-    <div class="footer-inner">
-      <span>© JL Physio – by Jasmin Lacher, BSc.</span>
-      <span class="footer-credit-right">Ihr digitaler Übungsbegleiter</span>
-    </div>
-  </footer>
+    <footer>
+        <div class="footer-inner">
+            <span>JL Physio – Ihr digitaler Übungsbegleiter &bull; by Jasmin Lacher, BSc.</span>
+            <span class="footer-credit-right">
+            Konzeption, Design & Entwicklung by Natalie Marie Neumayer
+            </span>
+        </div>
+    </footer>
+
 
   <!-- Patienten anlegen Modal-->
   <div class="modal-backdrop" id="modalNewPatient" role="dialog" aria-modal="true" aria-labelledby="titleNewPatient">
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
-          <span class="section-kicker">Einladung erstellen</span>
+          <span class="section-kicker">Einladung versenden</span>
           <h2 class="section-title" id="titleNewPatient">Neue:n Patient:in anlegen</h2>
         </div>
         <button type="button" class="modal-close" data-modal-close aria-label="Dialog schließen">
@@ -297,7 +300,7 @@
     <div class="modal-dialog modal-dialog-xl">
       <div class="modal-header">
         <div>
-          <span class="section-kicker">Trainingssteuerung</span>
+          <span class="section-kicker">Für registrierte Patient:innen</span>
           <h2 class="section-title" id="titleCreatePlan">Übungsplan erstellen &amp; warten</h2>
         </div>
         <button type="button" class="modal-close" data-modal-close aria-label="Dialog schließen">
@@ -352,7 +355,7 @@
     <div class="modal-dialog modal-dialog-xl">
       <div class="modal-header">
         <div>
-          <span class="section-kicker">Schnellexport ohne Account</span>
+          <span class="section-kicker">Für Patient:innen ohne Account</span>
           <h2 class="section-title" id="titleCreatePdf">PDF erstellen</h2>
         </div>
         <button type="button" class="modal-close" data-modal-close aria-label="Dialog schließen">

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JL Physio – Übungskatalog</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="patientenverwaltung.css" />
+  <link rel="stylesheet" href="uebungskatalog.css" />
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <a href="startseite_therapeutin.html" class="brand" aria-label="JL Physio Startseite">
+        <img src="logo.png" alt="JL Physio – Ihr digitaler Übungsbegleiter" class="brand-logo-img" />
+      </a>
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" id="globalSearch" placeholder="Suche" aria-label="Globale Suche" />
+      </div>
+    </div>
+    <nav aria-label="Hauptnavigation">
+        <div class="nav-container">
+            <a href="startseite_therapeutin.html">Home</a>
+            <a href="patientenverwaltung.html">Patient:innen</a>
+            <a href="uebungskatalog.html" class="active">Übungskatalog</a>
+        </div>
+    </nav>
+  </header>
+
+  <section class="hero-welcome">
+    <div class="hero-inner">
+      <h2>Übungskatalog</h2>
+      <p>Hier kannst du den bestehenden Übungskatalog erweitern, anpassen und verwalten.</p>
+    </div>
+  </section>
+
+  <main>
+    <!-- Suche & Filter -->
+    <div class="catalog-toolbar">
+      <div class="search-box catalog-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" id="catalogSearchInput" placeholder="Katalog durchsuchen" aria-label="Übungskatalog durchsuchen" />
+      </div>
+      <button type="button" class="btn btn-primary" id="btnOpenNewExercise">
+        <i class="fa-solid fa-plus"></i> Neue Übung
+      </button>
+    </div>
+
+    <div class="region-filter-bar" id="regionFilterBar" role="group" aria-label="Nach Körperregion oder Tag filtern">
+        <button type="button" class="filter-pill active" data-region="Alle">Alle</button>
+
+        <button type="button" class="filter-pill" data-region="Untere Extremität">Untere Extremität</button>
+        <button type="button" class="filter-pill" data-region="Obere Extremität">Obere Extremität</button>
+        <button type="button" class="filter-pill" data-region="Wirbelsäule">Wirbelsäule</button>
+        <button type="button" class="filter-pill" data-region="Becken">Becken</button>
+
+        <button type="button" class="filter-pill" data-region="SPG">SPG</button>
+        <button type="button" class="filter-pill" data-region="Fuß">Fuß</button>
+        <button type="button" class="filter-pill" data-region="KG">KG</button>
+        <button type="button" class="filter-pill" data-region="HG">HG</button>
+        <button type="button" class="filter-pill" data-region="Beckenboden">Beckenboden</button>
+        <button type="button" class="filter-pill" data-region="LWS">LWS</button>
+        <button type="button" class="filter-pill" data-region="BWS">BWS</button>
+        <button type="button" class="filter-pill" data-region="HWS">HWS</button>
+        <button type="button" class="filter-pill" data-region="Schulterregion">Schulterregion</button>
+        <button type="button" class="filter-pill" data-region="Ellbogengelenk">Ellbogengelenk</button>
+        <button type="button" class="filter-pill" data-region="Handgelenk">Handgelenk</button>
+        <button type="button" class="filter-pill" data-region="Finger">Finger</button>
+    </div>
+
+    <div class="section-header-styled">
+      <div>
+        <span class="section-kicker">Bibliothek</span>
+        <h2 class="section-title">Übungen</h2>
+      </div>
+      <div class="section-line"></div>
+      <span class="section-meta" id="catalogCountMeta">Lade Übungen...</span>
+    </div>
+
+    <!-- Übungscards-->
+    <section class="exercise-grid" id="exerciseGrid" aria-live="polite"></section>
+  </main>
+
+    <footer>
+        <div class="footer-inner">
+            <span>JL Physio – Ihr digitaler Übungsbegleiter &bull; by Jasmin Lacher, BSc.</span>
+            <span class="footer-credit-right">
+            Konzeption, Design & Entwicklung by Natalie Marie Neumayer
+            </span>
+        </div>
+    </footer>
+
+  <!-- Übungsdetails Modal -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker" id="detailModalCategory">Region</span>
+          <h3 id="detailModalTitle">Übungsname</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="detailModal" aria-label="Schließen">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+
+        <div class="detail-phases-grid">
+          <div class="detail-phase-card">
+            <span class="phase-badge">Startposition</span>
+            <div class="detail-media-box" id="detailStartMediaBox"></div>
+            <ul class="clean-bullet-list" id="detailStartList"></ul>
+          </div>
+
+          <div class="detail-phase-card">
+            <span class="phase-badge">Ausführung</span>
+            <div class="detail-media-box" id="detailExecMediaBox"></div>
+            <ul class="clean-bullet-list" id="detailExecList"></ul>
+          </div>
+        </div>
+
+        <div class="caution-callout">
+          <div class="caution-callout-header">
+            <span class="caution-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+            <h4>Darauf musst du achten</h4>
+          </div>
+          <ul class="clean-bullet-list" id="detailCautionList"></ul>
+        </div>
+
+        <div class="info-callout-block" id="detailGoodToKnowBlock" hidden>
+          <div class="info-callout-header">
+            <span class="info-circle-icon"><i class="fa-solid fa-lightbulb"></i></span>
+            <h4>Gut zu wissen</h4>
+          </div>
+          <ul class="clean-bullet-list" id="detailGoodToKnowList"></ul>
+        </div>
+
+        <div class="detail-tags-row">
+        <span class="detail-tags-icon" title="Tags" aria-label="Tags">
+            <i class="fa-solid fa-tag"></i>
+        </span>
+        <div class="tag-pill-group" id="detailTagsContainer"></div>
+        </div>
+
+        <div class="modal-footer modal-footer-between">
+          <button type="button" class="btn btn-danger" id="btnTriggerDelete">
+            <i class="fa-regular fa-trash-can"></i> Übung löschen
+          </button>
+          <button type="button" class="btn btn-primary" id="btnTriggerEdit">
+            <i class="fa-regular fa-pen-to-square"></i> Übung bearbeiten
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Übungserstellung/-bearbeitung Modal-->
+  <div class="modal-backdrop" id="formModal" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker">Übungskatalog</span>
+          <h3 id="formModalTitle">Neue Übung anlegen</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="formModal" aria-label="Schließen">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form class="modal-body" id="exerciseForm">
+        <input type="hidden" id="editExerciseId" />
+
+        <div class="form-grid">
+          <div class="form-group form-group-full">
+            <label for="exName">Name der Übung *</label>
+            <input type="text" id="exName" placeholder="z. B. Soleus Raise" required />
+          </div>
+
+        <div class="form-group form-group-full">
+            <div class="label-with-hint">
+                <label>Übergeordnete Körperregion *</label>
+                <span class="form-hint">Einfachauswahl</span>
+            </div>
+            <div class="selectable-tag-grid" id="mainRegionSelector" role="radiogroup" aria-label="Übergeordnete Körperregion auswählen">
+                <button type="button" class="select-pill selected" data-region="Untere Extremität">Untere Extremität</button>
+                <button type="button" class="select-pill" data-region="Obere Extremität">Obere Extremität</button>
+                <button type="button" class="select-pill" data-region="Wirbelsäule">Wirbelsäule</button>
+                <button type="button" class="select-pill" data-region="Becken">Becken</button>
+            </div>
+        </div>
+
+        <div class="form-group form-group-full">
+            <div class="label-with-hint">
+                <label>Genaue Körperregionen *</label>
+                <span class="form-hint" id="exactRegionHint">Mehrfachauswahl</span>
+            </div>
+            <div class="selectable-tag-grid" id="exactRegionSelector" role="group" aria-label="Genaue Körperregionen auswählen">
+                <button type="button" class="select-pill" data-tag="SPG">SPG (Sprunggelenk)</button>
+                <button type="button" class="select-pill" data-tag="Fuß">Fuß</button>
+                <button type="button" class="select-pill" data-tag="KG">KG (Kniegelenk)</button>
+                <button type="button" class="select-pill" data-tag="HG">HG (Hüftgelenk)</button>
+                <button type="button" class="select-pill" data-tag="Becken">Becken</button>
+                <button type="button" class="select-pill" data-tag="Beckenboden">Beckenboden</button>
+                <button type="button" class="select-pill" data-tag="LWS">LWS (Lendenwirbelsäule)</button>
+                <button type="button" class="select-pill" data-tag="BWS">BWS (Brustwirbelsäule)</button>
+                <button type="button" class="select-pill" data-tag="HWS">HWS (Halswirbelsäule)</button>
+                <button type="button" class="select-pill" data-tag="Schulterregion">Schulterregion</button>
+                <button type="button" class="select-pill" data-tag="Ellbogengelenk">Ellbogengelenk</button>
+                <button type="button" class="select-pill" data-tag="Handgelenk">Handgelenk</button>
+                <button type="button" class="select-pill" data-tag="Finger">Finger</button>
+            </div>
+        </div>
+
+          <div class="form-group">
+            <label for="exStartImageFile">Bild Startposition</label>
+            <div class="image-upload-box">
+              <div class="image-preview-wrap" id="startPreviewWrap">
+                <img id="exStartImagePreview" src="" alt="Vorschau Start" />
+              </div>
+              <div class="image-upload-controls">
+                <input type="file" id="exStartImageFile" accept="image/*" hidden />
+                <button type="button" class="btn btn-secondary btn-sm" id="btnSelectStartImage">
+                  <i class="fa-regular fa-image"></i> Bild wählen
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="exExecImageFile">Bild Ausführung</label>
+            <div class="image-upload-box">
+              <div class="image-preview-wrap" id="execPreviewWrap">
+                <img id="exExecImagePreview" src="" alt="Vorschau Ausführung" />
+              </div>
+              <div class="image-upload-controls">
+                <input type="file" id="exExecImageFile" accept="image/*" hidden />
+                <button type="button" class="btn btn-secondary btn-sm" id="btnSelectExecImage">
+                  <i class="fa-regular fa-image"></i> Bild wählen
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group form-group-full">
+            <div class="label-with-hint">
+              <label for="exStart">Startposition *</label>
+              <span class="form-hint">Jede Zeile wird ein eigener Aufzählungspunkt.</span>
+            </div>
+            <textarea id="exStart" rows="3" required></textarea>
+          </div>
+
+          <div class="form-group form-group-full">
+            <div class="label-with-hint">
+              <label for="exExecution">Ausführung *</label>
+              <span class="form-hint">Jede Zeile wird ein eigener Aufzählungspunkt.</span>
+            </div>
+            <textarea id="exExecution" rows="3" required></textarea>
+          </div>
+
+          <div class="form-group form-group-full">
+            <div class="label-with-hint">
+              <label for="exCaution">Darauf musst du achten *</label>
+              <span class="form-hint">Jede Zeile wird ein eigener Aufzählungspunkt.</span>
+            </div>
+            <textarea id="exCaution" rows="3" required></textarea>
+          </div>
+
+          <div class="form-group form-group-full">
+            <div class="label-with-hint">
+              <label for="exGoodToKnow">Gut zu wissen (optional)</label>
+              <span class="form-hint">Jede Zeile wird ein eigener Aufzählungspunkt.</span>
+            </div>
+            <textarea id="exGoodToKnow" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="formModal">Abbrechen</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveExercise">
+            Übung speichern <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Löschen Warnung -->
+  <div class="modal-backdrop" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker">Bestätigung</span>
+          <h3 id="deleteModalTitle">Übung löschen?</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="deleteConfirmModal" aria-label="Schließen">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteModalText">Möchtest du diese Übung wirklich unwiderruflich aus dem Übungskatalog entfernen?</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="deleteConfirmModal">Abbrechen</button>
+          <button type="button" class="btn btn-danger-solid" id="btnConfirmDelete">Endgültig löschen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Benachrichtigung -->
+  <div id="infoMessage" class="info-message" role="status" aria-live="polite"></div>
+
+  <script src="uebungskatalog.js"></script>
+</body>
+</html>
