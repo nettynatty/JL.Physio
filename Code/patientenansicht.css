@@ -720,8 +720,13 @@ footer {
 
 @media (max-width: 650px) {
 
+  .header-top {
+    height: 84px;
+  }
+
   .brand-logo-img {
-    height: 52px;
+    height: 190px;
+    margin-left: -12px;
   }
 
   .status-card {

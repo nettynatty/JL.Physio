@@ -74,6 +74,24 @@ async function loadExercisesFromJson() {
     const response = await fetch("uebungen.json");
     if (!response.ok) throw new Error(`HTTP-Fehler: ${response.status}`);
     exercises = await response.json();
+
+    // URL-Parameter von der Startseite auswerten, sobald die Übungen geladen sind
+    const catalogParams = new URLSearchParams(window.location.search);
+
+    if (catalogParams.get("action") === "neue-uebung") {
+      openFormModal(null);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    const catalogSearchQuery = catalogParams.get("search");
+    if (catalogSearchQuery) {
+      searchQuery = catalogSearchQuery;
+      if (catalogSearchInput) {
+        catalogSearchInput.value = catalogSearchQuery;
+      }
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
     renderCatalog();
   } catch (error) {
     console.error("Fehler beim Laden von uebungen.json:", error);

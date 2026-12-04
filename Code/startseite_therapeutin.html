@@ -49,20 +49,20 @@
       </div>
 
       <div class="overview-grid">
-        <a href="#patientinnen" class="overview-card">
+        <a href="patientenverwaltung.html" class="overview-card">
           <div class="overview-info">
-            <span class="overview-number">5</span>
+            <span class="overview-number" id="active-patients-count">5</span>
             <span class="overview-label">Aktive Patient:innen</span>
-            <span class="overview-sub">Alle Pläne aktuell</span>
+            <span class="overview-sub" id="patients-subtext">Alle Pläne aktuell</span>
           </div>
           <div class="overview-arrow">
             <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </div>
         </a>
 
-        <a href="#uebungskatalog" class="overview-card">
+        <a href="uebungskatalog.html" class="overview-card">
           <div class="overview-info">
-            <span class="overview-number">5</span>
+            <span class="overview-number" id="catalog-exercises-count">5</span>
             <span class="overview-label">Übungen im Katalog</span>
             <span class="overview-sub">Katalog verwalten</span>
           </div>
@@ -84,7 +84,7 @@
       </div>
 
       <div class="quick-access-grid">
-        <a href="#neue-uebung" class="quick-card">
+        <a href="uebungskatalog.html?action=neue-uebung" class="quick-card">
           <div class="quick-card-icon">
             <i class="fa-solid fa-dumbbell" aria-hidden="true"></i>
           </div>
@@ -92,7 +92,7 @@
           <p>Führe eine Erweiterung des bestehenden Übungskatalogs durch</p>
         </a>
 
-        <a href="#plan-erstellen" class="quick-card">
+        <a href="patientenverwaltung.html?action=plan-erstellen" class="quick-card">
           <div class="quick-card-icon">
             <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
           </div>
@@ -100,7 +100,7 @@
           <p>Füge einen neuen Übungsplan für registrierte Patient:innen hinzu</p>
         </a>
 
-        <a href="#pdf-erstellen" class="quick-card">
+        <a href="patientenverwaltung.html?action=pdf-erstellen" class="quick-card">
           <div class="quick-card-icon">
             <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
           </div>
@@ -108,7 +108,7 @@
           <p>Erstelle einen Übungsplan für nicht-registrierte Patient:innen</p>
         </a>
 
-        <a href="#neue-patientin" class="quick-card">
+        <a href="patientenverwaltung.html?action=neue-patientin" class="quick-card">
           <div class="quick-card-icon">
             <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
           </div>
@@ -121,12 +121,13 @@
 
   <footer>
     <div class="footer-inner">
-        <span>JL Physio – Ihr digitaler Übungsbegleiter &bull; by Jasmin Lacher, BSc.</span>
-        <span class="footer-credit-right">
-        Konzeption, Design & Entwicklung by Natalie Marie Neumayer
-        </span>
+      <span>JL Physio – Ihr digitaler Übungsbegleiter &bull; by Jasmin Lacher, BSc.</span>
+      <span class="footer-credit-right">
+        Konzeption, Design &amp; Entwicklung by Natalie Marie Neumayer
+      </span>
     </div>
   </footer>
 
+  <script src="startseite_therapeutin.js"></script>
 </body>
 </html>

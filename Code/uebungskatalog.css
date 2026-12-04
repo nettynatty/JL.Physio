@@ -474,3 +474,14 @@
     max-width: 100%;
   }
 }
+
+@media (max-width: 600px) {
+  .catalog-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .catalog-toolbar .btn {
+    width: 100%;
+  }
+}

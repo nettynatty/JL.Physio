@@ -30,6 +30,43 @@
   padding: 0;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
+header {
+  view-transition-name: main-header;
+}
+
+::view-transition-old(root) {
+  animation: 180ms ease-out both fadeOut;
+}
+
+::view-transition-new(root) {
+  animation: 220ms ease-in both fadeIn;
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 body {
   background-color: var(--bg-cream);
   color: var(--text-dark);
@@ -37,6 +74,18 @@ body {
   font-weight: 400;
   font-size: 15px;
   line-height: 1.55;
+  opacity: 1;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+body.page-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+main,
+.hero-welcome {
+  animation: pageEnter 0.28s ease-out;
 }
 
 /* Header & Navigation */
@@ -409,7 +458,13 @@ footer {
   .header-top {
     flex-direction: column;
     align-items: flex-start;
-    padding: 16px 20px;
+    padding: 12px 20px;
+    gap: 12px;
+  }
+
+  .brand-logo-img {
+    height: 180px;
+    margin: -60px 0 -60px -12px;
   }
 
   .search-box {
@@ -417,16 +472,26 @@ footer {
   }
 
   .nav-container {
-    gap: 24px;
+    gap: 8px 20px;
     padding: 0 20px;
+    flex-wrap: wrap;
+  }
+
+  .hero-welcome {
+    padding: 28px 0;
+    margin-bottom: 24px;
   }
 
   .hero-inner {
     padding: 0 20px;
   }
 
+  .hero-welcome h2 {
+    font-size: 26px;
+  }
+
   main {
-    padding: 0 20px 48px;
+    padding: 0 16px 48px;
   }
 
   .quick-access-grid,

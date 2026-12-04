@@ -42,12 +42,40 @@ async function loadData() {
       renderPatientList();
     }
     updateNextPatientId();
+
+    // URL-Parameter von der Startseite auswerten, sobald die Daten geladen sind
+    handlePatientUrlParams();
   } catch (error) {
     console.error("Fehler beim Laden der JSON-Daten:", error);
     if (patientCountEl) patientCountEl.textContent = "Fehler beim Laden";
     if (patientListEl) {
       patientListEl.innerHTML = `<li class="patient-list-empty">fiktive_patienten.json konnte nicht geladen werden. Bitte Pfad prüfen.</li>`;
     }
+  }
+}
+
+function handlePatientUrlParams() {
+  const patientParams = new URLSearchParams(window.location.search);
+  const patientAction = patientParams.get("action");
+
+  const actionToModalMap = {
+    "plan-erstellen": "modalCreatePlan",
+    "pdf-erstellen": "modalCreatePdf",
+    "neue-patientin": "modalNewPatient"
+  };
+
+  if (patientAction && actionToModalMap[patientAction]) {
+    openModal(actionToModalMap[patientAction]);
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
+  const patientSearchQuery = patientParams.get("search");
+  if (patientSearchQuery) {
+    if (searchInputEl) {
+      searchInputEl.value = patientSearchQuery;
+    }
+    renderPatientList(patientSearchQuery);
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
 }
 

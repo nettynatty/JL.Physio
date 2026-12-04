@@ -30,6 +30,64 @@
   padding: 0;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
+header {
+  view-transition-name: main-header;
+}
+
+::view-transition-old(root) {
+  animation: 180ms ease-out both fadeOut;
+}
+
+::view-transition-new(root) {
+  animation: 220ms ease-in both fadeIn;
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes softReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 body {
   background-color: var(--bg-cream);
   color: var(--text-dark);
@@ -37,6 +95,18 @@ body {
   font-weight: 400;
   font-size: 15px;
   line-height: 1.55;
+  opacity: 1;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+body.page-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+main,
+.hero-welcome {
+  animation: pageEnter 0.28s ease-out;
 }
 
 /* Header & Navigation */
@@ -478,6 +548,7 @@ h3 {
   border-radius: 12px;
   padding: 24px 28px;
   margin-bottom: 22px;
+  animation: softReveal 0.25s ease-out;
 }
 
 .card-header-row {
@@ -603,20 +674,26 @@ h3 {
   margin-bottom: 16px;
 }
 
-/* Modals */
+/* Modals (sanft animiert) */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   background-color: rgba(0, 35, 24, 0.72);
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
   z-index: 2000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
 .modal-backdrop.open {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .modal-dialog {
@@ -630,6 +707,14 @@ h3 {
   flex-direction: column;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
   overflow: hidden;
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+}
+
+.modal-backdrop.open .modal-dialog {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
 .modal-dialog-xl {
@@ -957,7 +1042,7 @@ footer {
     padding: 0 8mm;
   }
 
-  /* Seite 1 - Allgemeine Trainingsrichtlinien*/
+  /* Seite 1 - Allgemeine Trainingsrichtlinien */
   .pdf-intro-page {
     break-after: page;
     page-break-after: always;
@@ -1233,7 +1318,11 @@ footer {
 /* Responsive */
 @media (max-width: 960px) {
   .patient-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .patient-workspace > * {
+    min-width: 0;
   }
 
   .patient-list-panel {
@@ -1255,7 +1344,13 @@ footer {
   .header-top {
     flex-direction: column;
     align-items: flex-start;
-    padding: 16px 20px;
+    padding: 12px 20px;
+    gap: 12px;
+  }
+
+  .brand-logo-img {
+    height: 180px;
+    margin: -60px 0 -60px -12px;
   }
 
   .search-box {
@@ -1263,20 +1358,42 @@ footer {
   }
 
   .nav-container {
-    gap: 24px;
+    gap: 8px 20px;
     padding: 0 20px;
+    flex-wrap: wrap;
+  }
+
+  .hero-welcome {
+    padding: 28px 0;
+    margin-bottom: 24px;
   }
 
   .hero-inner {
     padding: 0 20px;
   }
 
+  .hero-welcome h2 {
+    font-size: 26px;
+  }
+
   main {
-    padding: 0 20px 48px;
+    padding: 0 16px 48px;
   }
 }
 
 @media (max-width: 600px) {
+  .card {
+    padding: 16px;
+  }
+
+  .card-header-actions {
+    width: 100%;
+  }
+
+  .card-header-actions .btn {
+    flex: 1;
+  }
+
   .section-line {
     display: none;
   }
@@ -1288,5 +1405,18 @@ footer {
 
   .action-bar .btn {
     width: 100%;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-header,
+  .modal-body {
+    padding: 16px;
+  }
+
+  .exercise-builder-row {
+    grid-template-columns: 1fr;
   }
 }
