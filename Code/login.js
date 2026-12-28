@@ -11,13 +11,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   const title = document.getElementById("loginTitle");
   const subtitle = document.getElementById("loginSubtitle");
 
-  // Prüfung, ob die Seite über einen Einladungs- oder Passwort-Reset-Link geöffnet wurde
   const hash = window.location.hash || "";
-  const isInviteOrRecovery =
-    hash.includes("type=invite") || hash.includes("type=recovery");
+  const search = window.location.search || "";
 
-  if (isInviteOrRecovery && setPasswordForm) {
-    // Login-Formular ausblenden, Passwort-Formular anzeigen
+  // Abgelaufene oder ungültige Links abfangen
+  if (hash.includes("error_code=otp_expired") || hash.includes("error=access_denied")) {
+    errorText.textContent =
+      "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitte fordere über „Passwort vergessen?“ einen neuen an.";
+    errorBox.hidden = false;
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
+  // Hilfsfunktion: Formular zum Passwort festlegen einblenden
+  const showSetPasswordForm = () => {
+    if (!setPasswordForm) return;
     loginForm.hidden = true;
     setPasswordForm.hidden = false;
     if (errorBox) errorBox.hidden = true;
@@ -27,7 +34,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (subtitle) {
       subtitle.textContent = "Bitte wähle ein persönliches Passwort für deinen Zugang.";
     }
+  };
 
+  // Submit-Handler für Passwort festlegen
+  if (setPasswordForm) {
     setPasswordForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (errorBox) errorBox.hidden = true;
@@ -68,11 +78,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
       }
     });
+  }
 
+  // Supabase-Event abfangen
+  sb.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY" || event === "INVITE") {
+      showSetPasswordForm();
+    }
+  });
+
+  // 2. Prüfung über URL, ob Einladungs- oder Reset-Link geöffnet wurde
+  const isInviteOrRecovery =
+    hash.includes("type=invite") ||
+    hash.includes("type=recovery") ||
+    search.includes("type=invite") ||
+    search.includes("type=recovery");
+
+  if (isInviteOrRecovery && setPasswordForm) {
+    showSetPasswordForm();
     return;
   }
 
-  // Wenn bereits eingeloggt, passend weiterleiten
+  // 3. Wenn bereits eingeloggt (und kein Fehler in der URL), passend weiterleiten
   const {
     data: { session }
   } = await sb.auth.getSession();

@@ -20,14 +20,14 @@
 
       <div class="header-actions">
         <div class="search-box">
-            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-            <input type="search" id="globalSearchInput" placeholder="Suche" aria-label="Suche" />
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="search" id="globalSearchInput" placeholder="Suche" aria-label="Suche" />
         </div>
         <button type="button" class="header-pill-btn header-pill-btn-logout" onclick="logoutUser()" title="Abmelden">
-            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-            <span>Abmelden</span>
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+          <span>Abmelden</span>
         </button>
-        </div>
+      </div>
     </div>
 
     <nav aria-label="Hauptnavigation">
@@ -318,12 +318,20 @@
             <ul id="planPatientDropdown" class="combobox-dropdown" role="listbox" hidden></ul>
           </div>
 
-          <!-- Optional: Vorlage laden -->
-          <div class="form-group">
-            <label for="planTemplateSelect">Aus Vorlage laden (optional)</label>
-            <select id="planTemplateSelect">
-              <option value="">– Keine Vorlage gewählt –</option>
-            </select>
+          <!-- Suchbare Vorlagen-Combobox -->
+          <div class="form-group patient-combobox">
+            <label for="planTemplateSearch">Aus Vorlage laden (optional)</label>
+            <div class="combobox-input-wrap">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="planTemplateSearch"
+                placeholder="Vorlage suchen …"
+                autocomplete="off"
+              />
+            </div>
+            <input type="hidden" id="planTemplateSelect" />
+            <ul id="planTemplateDropdown" class="combobox-dropdown" role="listbox" hidden></ul>
           </div>
         </div>
 
@@ -384,11 +392,19 @@
             <label for="pdfDate">Ausstellungsdatum</label>
             <input type="date" id="pdfDate" />
           </div>
-          <div class="form-group form-group-full">
-            <label for="pdfTemplateSelect">Aus Vorlage laden (optional)</label>
-            <select id="pdfTemplateSelect">
-              <option value="">– Keine Vorlage gewählt –</option>
-            </select>
+          <div class="form-group form-group-full patient-combobox">
+            <label for="pdfTemplateSearch">Aus Vorlage laden (optional)</label>
+            <div class="combobox-input-wrap">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="pdfTemplateSearch"
+                placeholder="Vorlage suchen …"
+                autocomplete="off"
+              />
+            </div>
+            <input type="hidden" id="pdfTemplateSelect" />
+            <ul id="pdfTemplateDropdown" class="combobox-dropdown" role="listbox" hidden></ul>
           </div>
         </div>
 

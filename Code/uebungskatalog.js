@@ -19,6 +19,14 @@ const mainRegionSelector = document.getElementById("mainRegionSelector");
 const exactRegionSelector = document.getElementById("exactRegionSelector");
 const infoMessageEl = document.getElementById("infoMessage");
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function showInfoMessage(msg) {
   if (!infoMessageEl) return;
   infoMessageEl.textContent = msg;
@@ -32,7 +40,9 @@ function openModal(id) {
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.remove("open");
+  const modal = document.getElementById(id);
+  if (modal) modal.classList.remove("open");
+  document.querySelectorAll(".combobox-dropdown").forEach((d) => { d.hidden = true; });
 }
 
 document.querySelectorAll("[data-close-modal]").forEach((btn) => {
@@ -41,9 +51,75 @@ document.querySelectorAll("[data-close-modal]").forEach((btn) => {
 
 document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
   backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop) backdrop.classList.remove("open");
+    if (e.target === backdrop) {
+      backdrop.classList.remove("open");
+      document.querySelectorAll(".combobox-dropdown").forEach((d) => { d.hidden = true; });
+    }
   });
 });
+
+// Wiederverwendbare suchbare Combobox (identisch zur Patientenverwaltung)
+function setupSearchableCombobox({
+  searchInput,
+  hiddenInput,
+  dropdown,
+  getItems,
+  emptyText = "Keine Einträge gefunden.",
+  onSelect
+}) {
+  if (!searchInput || !hiddenInput || !dropdown) return;
+
+  const render = (filter = "") => {
+    const q = filter.trim().toLowerCase();
+    const items = getItems().filter((item) =>
+      item.label.toLowerCase().includes(q)
+    );
+
+    dropdown.innerHTML = "";
+
+    if (items.length === 0) {
+      const li = document.createElement("li");
+      li.className = "combobox-empty";
+      li.textContent = emptyText;
+      dropdown.appendChild(li);
+      return;
+    }
+
+    items.forEach((item) => {
+      const li = document.createElement("li");
+      li.className = `combobox-option ${String(hiddenInput.value) === String(item.value) ? "selected" : ""}`;
+      li.setAttribute("role", "option");
+      li.innerHTML = item.html || escapeHtml(item.label);
+
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        searchInput.value = item.label;
+        hiddenInput.value = item.value;
+        dropdown.hidden = true;
+        if (typeof onSelect === "function") onSelect(item);
+      });
+
+      dropdown.appendChild(li);
+    });
+  };
+
+  searchInput.addEventListener("focus", () => {
+    render("");
+    dropdown.hidden = false;
+  });
+
+  searchInput.addEventListener("input", (e) => {
+    hiddenInput.value = "";
+    render(e.target.value);
+    dropdown.hidden = false;
+  });
+
+  searchInput.addEventListener("blur", () => {
+    setTimeout(() => {
+      dropdown.hidden = true;
+    }, 150);
+  });
+}
 
 // Bereinigung
 function normalizeRegionTag(tag) {
@@ -88,7 +164,7 @@ function renderMediaHtml(src, altText) {
     return `<div class="media-placeholder-icon" aria-label="Kein Bild hinterlegt"><i class="fa-regular fa-image"></i></div>`;
   }
   return `
-    <img src="${src}" alt="${altText}"
+    <img src="${src}" alt="${escapeHtml(altText)}"
         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
     <div class="media-placeholder-icon" style="display:none;" aria-label="Bild nicht gefunden">
       <i class="fa-regular fa-image"></i>
@@ -196,7 +272,7 @@ function renderCatalog() {
   gridEl.innerHTML = filtered
     .map((ex) => {
       const tagsHtml = getExerciseTags(ex)
-        .map((t) => `<span class="tag-pill">${t}</span>`)
+        .map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`)
         .join("");
 
       return `
@@ -205,7 +281,7 @@ function renderCatalog() {
             ${renderMediaHtml(ex.bildAusfuehrung, `${ex.name} – Ausführung`)}
           </div>
           <div class="exercise-card-body">
-            <h3 class="exercise-card-title">${ex.name}</h3>
+            <h3 class="exercise-card-title">${escapeHtml(ex.name)}</h3>
             <div class="exercise-card-tags">
               <i class="fa-solid fa-tag" aria-hidden="true"></i>
               <div class="tag-pill-group">
@@ -213,7 +289,7 @@ function renderCatalog() {
               </div>
             </div>
             <div class="exercise-card-footer">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openDetailModal('${ex.id}')">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openDetailModal('${escapeHtml(ex.id)}')">
                 Details <i class="fa-solid fa-arrow-right"></i>
               </button>
             </div>
@@ -328,7 +404,7 @@ function openDetailModal(id) {
     const el = document.getElementById(elId);
     el.innerHTML =
       items && items.length
-        ? items.map((line) => `<li>${line}</li>`).join("")
+        ? items.map((line) => `<li>${escapeHtml(line)}</li>`).join("")
         : "<li>Keine Angaben hinterlegt.</li>";
   };
 
@@ -345,7 +421,7 @@ function openDetailModal(id) {
   }
 
   document.getElementById("detailTagsContainer").innerHTML = getExerciseTags(ex)
-    .map((t) => `<span class="tag-pill">${t}</span>`)
+    .map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`)
     .join("");
 
   openModal("detailModal");
@@ -774,7 +850,7 @@ function renderTemplates() {
         .map((e) => {
           const exId = getTemplateExerciseId(e);
           const match = exercises.find((x) => x.id === exId);
-          return `<li>${match ? match.name : (e.name || "Übung")}</li>`;
+          return `<li>${escapeHtml(match ? match.name : (e.name || "Übung"))}</li>`;
         })
         .join("");
 
@@ -783,14 +859,14 @@ function renderTemplates() {
       return `
         <article class="exercise-card">
           <div class="exercise-card-body">
-            <h3 class="exercise-card-title">${tpl.name}</h3>
-            ${tpl.description ? `<p class="tpl-card-desc">${tpl.description}</p>` : ""}
+            <h3 class="exercise-card-title">${escapeHtml(tpl.name)}</h3>
+            ${tpl.description ? `<p class="tpl-card-desc">${escapeHtml(tpl.description)}</p>` : ""}
             <ul class="clean-bullet-list tpl-card-list">
               ${previewNames}${moreCount}
             </ul>
             <div class="exercise-card-footer exercise-card-footer-between">
               <span class="tag-pill">${exList.length} ${exList.length === 1 ? "Übung" : "Übungen"}</span>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openTemplateDetailModal('${tpl.id}')">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openTemplateDetailModal('${escapeHtml(tpl.id)}')">
                 Vorschau <i class="fa-solid fa-arrow-right"></i>
               </button>
             </div>
@@ -825,7 +901,7 @@ function openTemplateDetailModal(id) {
           const name = match ? match.name : (item.name || "Unbekannte Übung");
           return `
             <div class="tpl-preview-item">
-              <strong>${idx + 1}. ${name}</strong>
+              <strong>${idx + 1}. ${escapeHtml(name)}</strong>
             </div>
           `;
         })
@@ -837,24 +913,46 @@ function openTemplateDetailModal(id) {
 
 function addTemplateExerciseRow(data = {}) {
   const selectedId = getTemplateExerciseId(data);
-
-  const optionsHtml = exercises
-    .map(
-      (ex) => `<option value="${ex.id}" ${selectedId === ex.id ? "selected" : ""}>${ex.name}</option>`
-    )
-    .join("");
+  const selectedMatch = exercises.find((x) => x.id === selectedId);
+  const initialLabel = selectedMatch ? selectedMatch.name : (data.name || "");
 
   const row = document.createElement("div");
   row.className = "tpl-exercise-row";
   row.innerHTML = `
-    <select class="tpl-ex-select" required>
-      <option value="">Übung wählen...</option>
-      ${optionsHtml}
-    </select>
-    <button type="button" class="btn btn-danger btn-sm tpl-remove-row" aria-label="Zeile entfernen">
-      <i class="fa-regular fa-trash-can"></i>
+    <div class="patient-combobox">
+      <div class="combobox-input-wrap">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input
+          type="search"
+          class="tpl-ex-search-input"
+          placeholder="Übung suchen …"
+          value="${escapeHtml(initialLabel)}"
+          autocomplete="off"
+          aria-label="Übung auswählen"
+        />
+      </div>
+      <input type="hidden" class="tpl-ex-id-input" value="${escapeHtml(selectedId)}" />
+      <ul class="combobox-dropdown" role="listbox" hidden></ul>
+    </div>
+    <button type="button" class="btn-remove-row tpl-remove-row" title="Übung entfernen" aria-label="Zeile entfernen">
+      <i class="fa-solid fa-trash-can"></i>
     </button>
   `;
+
+  setupSearchableCombobox({
+    searchInput: row.querySelector(".tpl-ex-search-input"),
+    hiddenInput: row.querySelector(".tpl-ex-id-input"),
+    dropdown: row.querySelector(".combobox-dropdown"),
+    getItems: () =>
+      [...exercises]
+        .sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }))
+        .map((ex) => ({
+          value: ex.id,
+          label: ex.name,
+          html: `<strong>${escapeHtml(ex.name)}</strong>`
+        })),
+    emptyText: "Keine passende Übung gefunden."
+  });
 
   row.querySelector(".tpl-remove-row").addEventListener("click", () => row.remove());
   tplExerciseRowsEl.appendChild(row);
@@ -900,7 +998,7 @@ document.getElementById("templateForm").addEventListener("submit", async (e) => 
   // Speichert nur Übungs-ID und Name (keine Sätze, Wdh., Gewicht etc.)
   const exPayload = rows
     .map((row) => {
-      const exId = row.querySelector(".tpl-ex-select").value;
+      const exId = row.querySelector(".tpl-ex-id-input")?.value || "";
       if (!exId) return null;
       const match = exercises.find((x) => x.id === exId);
       return {

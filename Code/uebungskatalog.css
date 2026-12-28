@@ -556,39 +556,62 @@
 }
 
 .tpl-exercises-section {
-  margin-top: 20px;
+  margin-top: 4px;
 }
 
 .tpl-exercises-header {
-  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.tpl-exercises-header label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--primary-dark);
+  margin: 0;
 }
 
 .tpl-exercise-row {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
   align-items: center;
+  background-color: var(--bg-cream);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
 }
 
-.tpl-ex-select {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--border-light);
+.tpl-exercise-row:focus-within {
+  z-index: 20;
+}
+
+.tpl-exercise-row .combobox-input-wrap input {
+  padding: 10px 14px 10px 36px;
+  font-size: 14px;
   border-radius: 10px;
   background-color: var(--white);
-  font-family: var(--font-body);
-  font-size: 14px;
-  color: var(--text-dark);
 }
 
-.tpl-ex-select:focus {
-  outline: none;
-  border-color: var(--primary-dark);
+/* Dropdown */
+.tpl-exercise-row .combobox-dropdown {
+  top: auto;
+  bottom: calc(100% + 6px);
+  max-height: 200px;
+  box-shadow: 0 -10px 24px rgba(0, 60, 41, 0.12);
 }
 
 .tpl-dosage-hint {
-  margin-top: 8px;
+  margin-top: 4px;
+  line-height: 1.45;
 }
 
 @media (max-width: 960px) {

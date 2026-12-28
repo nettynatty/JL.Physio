@@ -207,7 +207,7 @@ nav {
   border-bottom-color: var(--primary-dark);
 }
 
-/* Header Actions*/
+/* Header Actions */
 .header-actions {
   display: flex;
   align-items: center;
@@ -857,61 +857,108 @@ h3 {
   border-color: var(--primary-dark);
 }
 
-/* Suchbare Patienten-Combobox im Modal „Plan zuweisen“ */
+/* Suchbare Combobox (Patient:innen, Vorlagen & Übungen) */
 .patient-combobox {
   position: relative;
+  width: 100%;
+  min-width: 0;
 }
 
 .combobox-input-wrap {
   position: relative;
+  width: 100%;
 }
 
 .combobox-input-wrap i {
   position: absolute;
-  left: 14px;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--primary-sage);
   pointer-events: none;
+  transition: color 0.2s ease;
 }
 
 .combobox-input-wrap input {
-  padding-left: 38px;
+  width: 100%;
+  padding-left: 34px;
+  padding-right: 12px;
 }
 
+.combobox-input-wrap input:focus {
+  border-color: var(--primary-dark);
+  box-shadow: 0 0 0 3px rgba(127, 156, 138, 0.2);
+}
+
+.combobox-input-wrap:focus-within i {
+  color: var(--primary-dark);
+}
+
+/* Dropdown-Liste im CI-Look */
 .combobox-dropdown {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   right: 0;
   max-height: 220px;
   overflow-y: auto;
   list-style: none;
   background-color: var(--white);
-  border: 1px solid var(--border-light);
-  border-radius: 10px;
+  border: 1px solid var(--primary-sage);
+  border-radius: 12px;
   box-shadow: 0 12px 28px rgba(0, 60, 41, 0.14);
-  z-index: 50;
+  z-index: 120;
   padding: 6px;
 }
 
+/* Schlichte Scrollbar passend zur CI */
+.combobox-dropdown::-webkit-scrollbar {
+  width: 6px;
+}
+
+.combobox-dropdown::-webkit-scrollbar-track {
+  background: var(--bg-cream);
+  border-radius: 999px;
+}
+
+.combobox-dropdown::-webkit-scrollbar-thumb {
+  background-color: var(--primary-sage);
+  border-radius: 999px;
+}
+
+.combobox-dropdown::-webkit-scrollbar-thumb:hover {
+  background-color: var(--primary-olive);
+}
+
+/* Einzelne Einträge */
 .combobox-option {
   padding: 9px 12px;
   border-radius: 8px;
   font-size: 14px;
   color: var(--text-dark);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .combobox-option strong {
   color: var(--primary-dark);
+  font-weight: 700;
 }
 
-.combobox-option:hover,
+.combobox-option:hover {
+  background-color: var(--bg-cream);
+  color: var(--primary-dark);
+}
+
 .combobox-option.selected {
   background-color: rgba(127, 156, 138, 0.22);
+  color: var(--primary-dark);
+  font-weight: 700;
 }
 
 .combobox-empty {
@@ -919,6 +966,24 @@ h3 {
   font-size: 13px;
   color: var(--text-muted);
   text-align: center;
+  font-style: italic;
+}
+
+/* Kompakt-Anpassung für die Zeilen im Plan- & PDF-Builder */
+.exercise-builder-row .combobox-input-wrap input {
+  padding: 8px 10px 8px 32px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+.exercise-builder-row .combobox-input-wrap i {
+  left: 10px;
+  font-size: 12px;
+}
+
+.exercise-builder-row .combobox-option {
+  padding: 8px 10px;
+  font-size: 13px;
 }
 
 .input-readonly {
@@ -996,6 +1061,8 @@ h3 {
 }
 
 .exercise-builder-row {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1.5fr 0.55fr 0.55fr 0.85fr 1.25fr 0.7fr 1fr 34px;
   gap: 8px;
@@ -1004,6 +1071,18 @@ h3 {
   border: 1px solid var(--border-light);
   border-radius: 10px;
   padding: 10px;
+}
+
+.exercise-builder-row:focus-within {
+  z-index: 20;
+}
+
+/* Dropdown*/
+.exercise-builder-row .combobox-dropdown {
+  top: auto;
+  bottom: calc(100% + 6px);
+  max-height: 200px;
+  box-shadow: 0 -10px 24px rgba(0, 60, 41, 0.12);
 }
 
 .exercise-builder-row select,

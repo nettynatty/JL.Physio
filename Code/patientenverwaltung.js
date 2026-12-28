@@ -9,11 +9,82 @@ const searchInputEl = document.getElementById("patientSearchInput");
 const globalSearchEl = document.getElementById("globalSearchInput");
 const infoMessageEl = document.getElementById("info-message");
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function sortPatientsAlphabetically() {
   patients.sort((a, b) => {
     const last = (a.nachname || "").localeCompare(b.nachname || "", "de", { sensitivity: "base" });
     if (last !== 0) return last;
     return (a.vorname || "").localeCompare(b.vorname || "", "de", { sensitivity: "base" });
+  });
+}
+
+// Wiederverwendbare suchbare Combobox
+function setupSearchableCombobox({
+  searchInput,
+  hiddenInput,
+  dropdown,
+  getItems,
+  emptyText = "Keine Einträge gefunden.",
+  onSelect
+}) {
+  if (!searchInput || !hiddenInput || !dropdown) return;
+
+  const render = (filter = "") => {
+    const q = filter.trim().toLowerCase();
+    const items = getItems().filter(item =>
+      item.label.toLowerCase().includes(q)
+    );
+
+    dropdown.innerHTML = "";
+
+    if (items.length === 0) {
+      const li = document.createElement("li");
+      li.className = "combobox-empty";
+      li.textContent = emptyText;
+      dropdown.appendChild(li);
+      return;
+    }
+
+    items.forEach(item => {
+      const li = document.createElement("li");
+      li.className = `combobox-option ${String(hiddenInput.value) === String(item.value) ? "selected" : ""}`;
+      li.setAttribute("role", "option");
+      li.innerHTML = item.html || escapeHtml(item.label);
+
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        searchInput.value = item.label;
+        hiddenInput.value = item.value;
+        dropdown.hidden = true;
+        if (typeof onSelect === "function") onSelect(item);
+      });
+
+      dropdown.appendChild(li);
+    });
+  };
+
+  searchInput.addEventListener("focus", () => {
+    render("");
+    dropdown.hidden = false;
+  });
+
+  searchInput.addEventListener("input", (e) => {
+    hiddenInput.value = "";
+    render(e.target.value);
+    dropdown.hidden = false;
+  });
+
+  searchInput.addEventListener("blur", () => {
+    setTimeout(() => {
+      dropdown.hidden = true;
+    }, 150);
   });
 }
 
@@ -78,7 +149,7 @@ async function loadData() {
       });
     });
 
-    // Patienten mit jeweiligem Übungsplan 
+    // Patienten mit jeweiligem Übungsplan
     patients = (patientsRes.data || []).map(p => ({
       id: p.id,
       vorname: p.vorname || "",
@@ -126,25 +197,17 @@ async function loadTemplates() {
   } catch (err) {
     planTemplates = [];
   }
-  populateTemplateDropdowns();
+  resetTemplateComboboxes();
 }
 
-function populateTemplateDropdowns() {
-  const selects = [
-    document.getElementById("planTemplateSelect"),
-    document.getElementById("pdfTemplateSelect")
-  ];
-
-  selects.forEach(sel => {
-    if (!sel) return;
-    sel.innerHTML = `<option value="">– Keine Vorlage gewählt –</option>`;
-    planTemplates.forEach(tpl => {
-      const opt = document.createElement("option");
-      opt.value = tpl.id;
-      const count = Array.isArray(tpl.exercises) ? tpl.exercises.length : 0;
-      opt.textContent = `${tpl.name} (${count} ${count === 1 ? "Übung" : "Übungen"})`;
-      sel.appendChild(opt);
-    });
+function resetTemplateComboboxes() {
+  ["planTemplateSearch", "pdfTemplateSearch"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  ["planTemplateSelect", "pdfTemplateSelect"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
   });
 }
 
@@ -254,7 +317,7 @@ function renderPatientList(filter = "") {
 
     li.innerHTML = `
       <div class="patient-item-info">
-        <span class="patient-name"><strong>${patient.nachname.toUpperCase()}</strong> ${patient.vorname}</span>
+        <span class="patient-name"><strong>${escapeHtml(patient.nachname.toUpperCase())}</strong> ${escapeHtml(patient.vorname)}</span>
         <span class="patient-sub">${planCount} ${planCount === 1 ? "Übung" : "Übungen"} im Plan</span>
       </div>
       <span class="patient-item-arrow" aria-hidden="true">
@@ -314,12 +377,12 @@ function selectPatient(id) {
 
       tr.innerHTML = `
         <td><span class="exercise-index">${idx + 1}</span></td>
-        <td><strong>${getExerciseLabel(ex.uebungId)}</strong></td>
+        <td><strong>${escapeHtml(getExerciseLabel(ex.uebungId))}</strong></td>
         <td>${ex.saetze} × ${ex.wiederholungen} Wiederholungen</td>
-        <td>${gewichtText}</td>
-        <td>${hilfsmittelText}</td>
-        <td>${ex.pause || "–"}</td>
-        <td><span class="frequency-pill">${ex.haeufigkeit || "–"}</span></td>
+        <td>${escapeHtml(gewichtText)}</td>
+        <td>${escapeHtml(hilfsmittelText)}</td>
+        <td>${escapeHtml(ex.pause || "–")}</td>
+        <td><span class="frequency-pill">${escapeHtml(ex.haeufigkeit || "–")}</span></td>
       `;
       planBody.appendChild(tr);
     });
@@ -350,51 +413,8 @@ function clearPatientDetail() {
   renderPatientList(searchInputEl ? searchInputEl.value : "");
 }
 
-// Suchbares Patienten-Dropdown (Combobox) im Plan-Modal
 function formatPatientDisplayName(patient) {
   return `${patient.nachname.toUpperCase()} ${patient.vorname}`;
-}
-
-function renderPlanPatientDropdown(filter = "") {
-  const dropdown = document.getElementById("planPatientDropdown");
-  const hiddenInput = document.getElementById("planPatientSelect");
-  if (!dropdown) return;
-
-  sortPatientsAlphabetically();
-  const q = filter.trim().toLowerCase();
-  const matches = patients.filter(p =>
-    `${p.nachname} ${p.vorname}`.toLowerCase().includes(q) ||
-    `${p.vorname} ${p.nachname}`.toLowerCase().includes(q)
-  );
-
-  dropdown.innerHTML = "";
-
-  if (matches.length === 0) {
-    const li = document.createElement("li");
-    li.className = "combobox-empty";
-    li.textContent = "Keine passenden Patient:innen gefunden.";
-    dropdown.appendChild(li);
-    return;
-  }
-
-  matches.forEach(p => {
-    const li = document.createElement("li");
-    li.className = `combobox-option ${hiddenInput && hiddenInput.value === p.id ? "selected" : ""}`;
-    li.setAttribute("role", "option");
-    li.innerHTML = `<strong>${p.nachname.toUpperCase()}</strong> ${p.vorname}`;
-
-    li.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      selectedPatientId = p.id;
-      const searchEl = document.getElementById("planPatientSearch");
-      if (searchEl) searchEl.value = formatPatientDisplayName(p);
-      if (hiddenInput) hiddenInput.value = p.id;
-      dropdown.hidden = true;
-      loadPatientExercisesIntoBuilder(p.id);
-    });
-
-    dropdown.appendChild(li);
-  });
 }
 
 function loadPatientExercisesIntoBuilder(patientId) {
@@ -426,22 +446,46 @@ function createExerciseBuilderRow(container, data = {}) {
   const row = document.createElement("div");
   row.className = "exercise-builder-row";
 
-  const optionsHtml = getAvailableExerciseEntries()
-    .map(([id, name]) => `<option value="${id}" ${data.uebungId === id ? "selected" : ""}>${name}</option>`)
-    .join("");
+  const initialId = data.uebungId || "";
+  const initialLabel = initialId ? getExerciseLabel(initialId) : "";
 
   row.innerHTML = `
-    <select aria-label="Übung">${optionsHtml}</select>
-    <input type="number" min="1" placeholder="Sätze" value="${data.saetze ?? ""}" aria-label="Sätze" />
-    <input type="number" min="1" placeholder="Wiederholungen" value="${data.wiederholungen ?? ""}" aria-label="Wiederholungen" />
-    <input type="text" placeholder="z. B. 2 kg oder -" value="${data.gewicht ?? ""}" aria-label="Gewicht" />
-    <input type="text" placeholder="z. B. Stepper oder -" value="${data.hilfsmittel ?? ""}" aria-label="Hilfsmittel" />
-    <input type="text" placeholder="z. B. 60 s" value="${data.pause ?? ""}" aria-label="Pause" />
-    <input type="text" placeholder="Häufigkeit" value="${data.haeufigkeit ?? ""}" aria-label="Häufigkeit" />
+    <div class="patient-combobox">
+      <div class="combobox-input-wrap">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input
+          type="search"
+          class="ex-search-input"
+          placeholder="Übung suchen …"
+          value="${escapeHtml(initialLabel)}"
+          autocomplete="off"
+          aria-label="Übung"
+        />
+      </div>
+      <input type="hidden" class="ex-id-input" value="${escapeHtml(initialId)}" />
+      <ul class="combobox-dropdown" role="listbox" hidden></ul>
+    </div>
+    <input type="number" min="1" class="ex-dosage-input" placeholder="Sätze" value="${data.saetze ?? ""}" aria-label="Sätze" />
+    <input type="number" min="1" class="ex-dosage-input" placeholder="Wiederholungen" value="${data.wiederholungen ?? ""}" aria-label="Wiederholungen" />
+    <input type="text" class="ex-dosage-input" placeholder="z. B. 2 kg oder -" value="${escapeHtml(data.gewicht ?? "")}" aria-label="Gewicht" />
+    <input type="text" class="ex-dosage-input" placeholder="z. B. Stepper oder -" value="${escapeHtml(data.hilfsmittel ?? "")}" aria-label="Hilfsmittel" />
+    <input type="text" class="ex-dosage-input" placeholder="z. B. 60 s" value="${escapeHtml(data.pause ?? "")}" aria-label="Pause" />
+    <input type="text" class="ex-dosage-input" placeholder="Häufigkeit" value="${escapeHtml(data.haeufigkeit ?? "")}" aria-label="Häufigkeit" />
     <button type="button" class="btn-remove-row" title="Übung entfernen" aria-label="Übung entfernen">
       <i class="fa-solid fa-trash-can"></i>
     </button>
   `;
+
+  setupSearchableCombobox({
+    searchInput: row.querySelector(".ex-search-input"),
+    hiddenInput: row.querySelector(".ex-id-input"),
+    dropdown: row.querySelector(".combobox-dropdown"),
+    getItems: () =>
+      getAvailableExerciseEntries()
+        .sort((a, b) => a[1].localeCompare(b[1], "de", { sensitivity: "base" }))
+        .map(([id, name]) => ({ value: id, label: name })),
+    emptyText: "Keine passende Übung gefunden."
+  });
 
   row.querySelector(".btn-remove-row").addEventListener("click", () => row.remove());
   container.appendChild(row);
@@ -451,9 +495,11 @@ function populatePlanModal() {
   const searchEl = document.getElementById("planPatientSearch");
   const hiddenEl = document.getElementById("planPatientSelect");
   const dropdown = document.getElementById("planPatientDropdown");
-  const templateSel = document.getElementById("planTemplateSelect");
+  const tplSearch = document.getElementById("planTemplateSearch");
+  const tplHidden = document.getElementById("planTemplateSelect");
 
-  if (templateSel) templateSel.value = "";
+  if (tplSearch) tplSearch.value = "";
+  if (tplHidden) tplHidden.value = "";
   if (dropdown) dropdown.hidden = true;
 
   const current = patients.find(p => p.id === selectedPatientId) || patients[0];
@@ -489,8 +535,10 @@ function openModal(modalId) {
   if (modalId === "modalCreatePlan") populatePlanModal();
   if (modalId === "modalEditPatient") populateEditPatientModal();
   if (modalId === "modalCreatePdf") {
-    const pdfTemplateSel = document.getElementById("pdfTemplateSelect");
-    if (pdfTemplateSel) pdfTemplateSel.value = "";
+    const pdfTplSearch = document.getElementById("pdfTemplateSearch");
+    const pdfTplHidden = document.getElementById("pdfTemplateSelect");
+    if (pdfTplSearch) pdfTplSearch.value = "";
+    if (pdfTplHidden) pdfTplHidden.value = "";
     const pdfRows = document.getElementById("pdfBuilderList");
     if (pdfRows && pdfRows.children.length === 0) {
       createExerciseBuilderRow(pdfRows);
@@ -507,20 +555,11 @@ function openModal(modalId) {
 
 function closeAllModals() {
   document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
-  const dropdown = document.getElementById("planPatientDropdown");
-  if (dropdown) dropdown.hidden = true;
+  document.querySelectorAll(".combobox-dropdown").forEach(d => { d.hidden = true; });
   document.body.style.overflow = "";
 }
 
 // PDF-Erstellung
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 function renderCleanList(value) {
   if (!value) return "";
   const items = Array.isArray(value)
@@ -741,41 +780,51 @@ function initEventListeners() {
     });
   }
 
-  // Combobox
-  const planPatientSearch = document.getElementById("planPatientSearch");
-  const planPatientDropdown = document.getElementById("planPatientDropdown");
-  if (planPatientSearch && planPatientDropdown) {
-    planPatientSearch.addEventListener("focus", () => {
-      renderPlanPatientDropdown("");
-      planPatientDropdown.hidden = false;
-    });
-    planPatientSearch.addEventListener("input", (e) => {
-      const hiddenEl = document.getElementById("planPatientSelect");
-      if (hiddenEl) hiddenEl.value = "";
-      renderPlanPatientDropdown(e.target.value);
-      planPatientDropdown.hidden = false;
-    });
-    planPatientSearch.addEventListener("blur", () => {
-      setTimeout(() => {
-        planPatientDropdown.hidden = true;
-      }, 150);
-    });
-  }
+  // Combobox: Patient:innen im Plan-Modal
+  setupSearchableCombobox({
+    searchInput: document.getElementById("planPatientSearch"),
+    hiddenInput: document.getElementById("planPatientSelect"),
+    dropdown: document.getElementById("planPatientDropdown"),
+    getItems: () => {
+      sortPatientsAlphabetically();
+      return patients.map(p => ({
+        value: p.id,
+        label: formatPatientDisplayName(p),
+        html: `<strong>${escapeHtml(p.nachname.toUpperCase())}</strong> ${escapeHtml(p.vorname)}`
+      }));
+    },
+    emptyText: "Keine passenden Patient:innen gefunden.",
+    onSelect: (item) => {
+      selectedPatientId = item.value;
+      loadPatientExercisesIntoBuilder(item.value);
+    }
+  });
 
-  // Vorlagen-Auswahl
-  const planTemplateSelect = document.getElementById("planTemplateSelect");
-  if (planTemplateSelect) {
-    planTemplateSelect.addEventListener("change", (e) => {
-      applyTemplateToBuilder(e.target.value, "planBuilderList");
+  // Comboboxen: Vorlagen im Plan- & PDF-Modal
+  const getTemplateItems = () =>
+    planTemplates.map(tpl => {
+      const count = Array.isArray(tpl.exercises) ? tpl.exercises.length : 0;
+      const label = `${tpl.name} (${count} ${count === 1 ? "Übung" : "Übungen"})`;
+      return { value: tpl.id, label };
     });
-  }
 
-  const pdfTemplateSelect = document.getElementById("pdfTemplateSelect");
-  if (pdfTemplateSelect) {
-    pdfTemplateSelect.addEventListener("change", (e) => {
-      applyTemplateToBuilder(e.target.value, "pdfBuilderList");
-    });
-  }
+  setupSearchableCombobox({
+    searchInput: document.getElementById("planTemplateSearch"),
+    hiddenInput: document.getElementById("planTemplateSelect"),
+    dropdown: document.getElementById("planTemplateDropdown"),
+    getItems: getTemplateItems,
+    emptyText: "Keine passende Vorlage gefunden.",
+    onSelect: (item) => applyTemplateToBuilder(item.value, "planBuilderList")
+  });
+
+  setupSearchableCombobox({
+    searchInput: document.getElementById("pdfTemplateSearch"),
+    hiddenInput: document.getElementById("pdfTemplateSelect"),
+    dropdown: document.getElementById("pdfTemplateDropdown"),
+    getItems: getTemplateItems,
+    emptyText: "Keine passende Vorlage gefunden.",
+    onSelect: (item) => applyTemplateToBuilder(item.value, "pdfBuilderList")
+  });
 
   // Lösch-Dialog & Ausführung
   let pendingDeleteAction = null;
@@ -813,7 +862,6 @@ function initEventListeners() {
         onConfirm: async () => {
           const deletedName = `${patient.vorname} ${patient.nachname}`;
 
-          // verknüpfte Pläne löschen
           const { error: planErr } = await sb
             .from("patient_plans")
             .delete()
@@ -825,7 +873,6 @@ function initEventListeners() {
             return;
           }
 
-          //Patient löschen
           const { error } = await sb
             .from("patients")
             .delete()
@@ -974,7 +1021,7 @@ function initEventListeners() {
     });
   }
 
-  // Übungsplan
+  // Übungsplan speichern
   const formCreatePlan = document.getElementById("formCreatePlan");
   if (formCreatePlan) {
     formCreatePlan.addEventListener("submit", async (e) => {
@@ -987,21 +1034,24 @@ function initEventListeners() {
       }
 
       const rows = document.querySelectorAll("#planBuilderList .exercise-builder-row");
-      const newPlan = Array.from(rows).map((row, idx) => {
-        const inputs = row.querySelectorAll("input");
-        return {
-          uebungId: row.querySelector("select").value,
-          saetze: inputs[0].value.trim() ? parseInt(inputs[0].value, 10) : null,
-          wiederholungen: inputs[1].value.trim() ? parseInt(inputs[1].value, 10) : null,
-          gewicht: inputs[2].value.trim() || "-",
-          hilfsmittel: inputs[3].value.trim() || "-",
-          pause: inputs[4].value.trim() || "-",
-          haeufigkeit: inputs[5].value.trim() || "-",
-          sortOrder: idx + 1
-        };
-      });
+      const newPlan = Array.from(rows)
+        .map((row, idx) => {
+          const uebungId = row.querySelector(".ex-id-input")?.value || "";
+          if (!uebungId) return null;
+          const inputs = row.querySelectorAll(".ex-dosage-input");
+          return {
+            uebungId,
+            saetze: inputs[0].value.trim() ? parseInt(inputs[0].value, 10) : null,
+            wiederholungen: inputs[1].value.trim() ? parseInt(inputs[1].value, 10) : null,
+            gewicht: inputs[2].value.trim() || "-",
+            hilfsmittel: inputs[3].value.trim() || "-",
+            pause: inputs[4].value.trim() || "-",
+            haeufigkeit: inputs[5].value.trim() || "-",
+            sortOrder: idx + 1
+          };
+        })
+        .filter(Boolean);
 
-      // Alte Zeilen löschen
       const { error: delError } = await sb
         .from("patient_plans")
         .delete()
@@ -1013,7 +1063,6 @@ function initEventListeners() {
         return;
       }
 
-      //Neue Zeilen einfügen
       if (newPlan.length > 0) {
         const dbRows = newPlan.map(ex => ({
           patient_id: targetId,
@@ -1066,18 +1115,22 @@ function initEventListeners() {
       const note = document.getElementById("pdfNote")?.value.trim() || "";
 
       const rows = document.querySelectorAll("#pdfBuilderList .exercise-builder-row");
-      const exercises = Array.from(rows).map(row => {
-        const inputs = row.querySelectorAll("input");
-        return {
-          uebungId: row.querySelector("select").value,
-          saetze: inputs[0].value.trim() ? parseInt(inputs[0].value, 10) : null,
-          wiederholungen: inputs[1].value.trim() ? parseInt(inputs[1].value, 10) : null,
-          gewicht: inputs[2].value.trim() || "-",
-          hilfsmittel: inputs[3].value.trim() || "-",
-          pause: inputs[4].value.trim() || "-",
-          haeufigkeit: inputs[5].value.trim() || "-"
-        };
-      });
+      const exercises = Array.from(rows)
+        .map(row => {
+          const uebungId = row.querySelector(".ex-id-input")?.value || "";
+          if (!uebungId) return null;
+          const inputs = row.querySelectorAll(".ex-dosage-input");
+          return {
+            uebungId,
+            saetze: inputs[0].value.trim() ? parseInt(inputs[0].value, 10) : null,
+            wiederholungen: inputs[1].value.trim() ? parseInt(inputs[1].value, 10) : null,
+            gewicht: inputs[2].value.trim() || "-",
+            hilfsmittel: inputs[3].value.trim() || "-",
+            pause: inputs[4].value.trim() || "-",
+            haeufigkeit: inputs[5].value.trim() || "-"
+          };
+        })
+        .filter(Boolean);
 
       closeAllModals();
       showInfoMessage("PDF wird vorbereitet …");
