@@ -25,9 +25,9 @@
   <main class="login-main">
     <div class="login-card">
       <div class="login-header">
-        <span class="section-kicker">Willkommen</span>
-        <h1>Anmeldung</h1>
-        <p>Melde dich mit deinen persönlichen Zugangsdaten an.</p>
+        <span class="section-kicker" id="loginKicker">Willkommen</span>
+        <h1 id="loginTitle">Anmeldung</h1>
+        <p id="loginSubtitle">Melde dich mit deinen persönlichen Zugangsdaten an.</p>
       </div>
 
       <div class="login-error" id="loginErrorBox" role="alert" hidden>
@@ -35,6 +35,7 @@
         <span id="loginErrorText">E-Mail oder Passwort ist nicht korrekt.</span>
       </div>
 
+      <!-- Normales Login-Formular -->
       <form id="loginForm" class="login-form">
         <div class="form-group">
           <label for="loginEmail">E-Mail-Adresse</label>
@@ -68,8 +69,54 @@
           </div>
         </div>
 
+        <div style="text-align: right; margin-top: -0.5rem; margin-bottom: 1rem;">
+          <button
+            type="button"
+            id="forgotPasswordBtn"
+            style="background: none; border: none; color: #1e4d3b; font-size: 0.9rem; text-decoration: underline; cursor: pointer; padding: 0;"
+          >
+            Passwort vergessen?
+          </button>
+        </div>
+
         <button type="submit" class="btn btn-primary btn-login-submit" id="loginSubmitBtn">
           <span>Anmelden</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+
+      <!-- Formular zum Passwort festlegen (Einladung / Reset) -->
+      <form id="setPasswordForm" class="login-form" hidden>
+        <div class="form-group">
+          <label for="newPassword">Neues Passwort</label>
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="newPassword"
+              placeholder="Mind. 6 Zeichen"
+              minlength="6"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="newPasswordConfirm">Passwort bestätigen</label>
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="newPasswordConfirm"
+              placeholder="Passwort wiederholen"
+              minlength="6"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-login-submit" id="setPasswordSubmitBtn">
+          <span>Passwort speichern</span>
           <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
         </button>
       </form>
