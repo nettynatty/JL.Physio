@@ -1,5 +1,6 @@
 let exerciseDetailsMap = {};
 let patients = [];
+let planTemplates = [];
 let selectedPatientId = null;
 
 const patientListEl = document.getElementById("patientList");
@@ -8,33 +9,89 @@ const searchInputEl = document.getElementById("patientSearchInput");
 const globalSearchEl = document.getElementById("globalSearchInput");
 const infoMessageEl = document.getElementById("info-message");
 
-// Daten aus der JSON laden (Beta)
+function sortPatientsAlphabetically() {
+  patients.sort((a, b) => {
+    const last = (a.nachname || "").localeCompare(b.nachname || "", "de", { sensitivity: "base" });
+    if (last !== 0) return last;
+    return (a.vorname || "").localeCompare(b.vorname || "", "de", { sensitivity: "base" });
+  });
+}
+
+// Daten aus Supabase laden
 async function loadData() {
   try {
-    const [patientsRes, exercisesRes] = await Promise.all([
-      fetch("fiktive_patienten.json"),
-      fetch("uebungen.json").catch(() => null)
+    const auth = await requireAuth(["therapist_full", "admin"]);
+    if (!auth) return;
+
+    const [patientsRes, plansRes, exercisesRes] = await Promise.all([
+      sb.from("patients").select("*").order("nachname", { ascending: true }),
+      sb.from("patient_plans").select("*").order("sort_order", { ascending: true }),
+      sb.from("exercises").select("*")
     ]);
 
-    if (!patientsRes.ok) {
-      throw new Error(`fiktive_patienten.json konnte nicht geladen werden (${patientsRes.status})`);
+    if (patientsRes.error) {
+      throw new Error(`patients: ${patientsRes.error.message}`);
+    }
+    if (plansRes.error) {
+      throw new Error(`patient_plans: ${plansRes.error.message}`);
+    }
+    if (exercisesRes.error) {
+      throw new Error(`exercises: ${exercisesRes.error.message}`);
     }
 
-    const patientsData = await patientsRes.json();
-    patients = Array.isArray(patientsData) ? patientsData : [];
+    // Übungen aus exercises
+    exerciseDetailsMap = {};
+    (exercisesRes.data || []).forEach(item => {
+      if (item.id) {
+        exerciseDetailsMap[item.id] = {
+          id: item.id,
+          name: item.name,
+          uebergeordneteRegion: item.uebergeordnete_region,
+          genaueRegion: item.genaue_region,
+          tags: item.tags,
+          bildStart: item.bild_start,
+          bildAusfuehrung: item.bild_ausfuehrung,
+          startposition: item.startposition,
+          ausfuehrung: item.ausfuehrung,
+          zuBeachten: item.zu_beachten,
+          gutZuWissen: item.gut_zu_wissen
+        };
+      }
+    });
 
-    if (exercisesRes && exercisesRes.ok) {
-      const exercisesData = await exercisesRes.json();
-      const list = Array.isArray(exercisesData)
-        ? exercisesData
-        : (exercisesData.uebungen || []);
-
-      list.forEach(item => {
-        if (item.id) {
-          exerciseDetailsMap[item.id] = item;
-        }
+    // Pläne aus patient_plans gruppieren
+    const plansByPatient = {};
+    (plansRes.data || []).forEach(row => {
+      if (!plansByPatient[row.patient_id]) {
+        plansByPatient[row.patient_id] = [];
+      }
+      plansByPatient[row.patient_id].push({
+        planRowId: row.id,
+        uebungId: row.uebung_id,
+        saetze: row.saetze ?? 3,
+        wiederholungen: row.wiederholungen ?? 10,
+        gewicht: row.gewicht || "-",
+        hilfsmittel: row.hilfsmittel || "-",
+        pause: row.pause || "60 s",
+        haeufigkeit: row.haeufigkeit || "Jeden 2. Tag",
+        sortOrder: row.sort_order ?? 0
       });
-    }
+    });
+
+    // Patienten mit jeweiligem Übungsplan 
+    patients = (patientsRes.data || []).map(p => ({
+      id: p.id,
+      vorname: p.vorname || "",
+      nachname: p.nachname || "",
+      geburtsdatum: p.geburtsdatum || null,
+      email: p.email || "–",
+      registrierungStatus: p.registrierung_status || "–",
+      uebungsplan: plansByPatient[p.id] || []
+    }));
+
+    sortPatientsAlphabetically();
+
+    await loadTemplates();
 
     if (patients.length > 0) {
       selectPatient(patients[0].id);
@@ -43,15 +100,71 @@ async function loadData() {
     }
     updateNextPatientId();
 
-    // URL-Parameter von der Startseite auswerten, sobald die Daten geladen sind
     handlePatientUrlParams();
   } catch (error) {
-    console.error("Fehler beim Laden der JSON-Daten:", error);
+    console.error("Fehler beim Laden der Daten aus Supabase:", error);
     if (patientCountEl) patientCountEl.textContent = "Fehler beim Laden";
     if (patientListEl) {
-      patientListEl.innerHTML = `<li class="patient-list-empty">fiktive_patienten.json konnte nicht geladen werden. Bitte Pfad prüfen.</li>`;
+      patientListEl.innerHTML = `<li class="patient-list-empty">Daten konnten nicht aus Supabase geladen werden. Bitte Konsole (F12) prüfen.</li>`;
     }
   }
+}
+
+// Vorlagen laden
+async function loadTemplates() {
+  try {
+    if (typeof sb !== "undefined" && sb) {
+      const { data, error } = await sb
+        .from("plan_templates")
+        .select("*")
+        .order("name", { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        planTemplates = data;
+      }
+    }
+  } catch (err) {
+    planTemplates = [];
+  }
+  populateTemplateDropdowns();
+}
+
+function populateTemplateDropdowns() {
+  const selects = [
+    document.getElementById("planTemplateSelect"),
+    document.getElementById("pdfTemplateSelect")
+  ];
+
+  selects.forEach(sel => {
+    if (!sel) return;
+    sel.innerHTML = `<option value="">– Keine Vorlage gewählt –</option>`;
+    planTemplates.forEach(tpl => {
+      const opt = document.createElement("option");
+      opt.value = tpl.id;
+      const count = Array.isArray(tpl.exercises) ? tpl.exercises.length : 0;
+      opt.textContent = `${tpl.name} (${count} ${count === 1 ? "Übung" : "Übungen"})`;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+function applyTemplateToBuilder(templateId, containerId) {
+  if (!templateId) return;
+  const tpl = planTemplates.find(t => String(t.id) === String(templateId));
+  const container = document.getElementById(containerId);
+  if (!tpl || !container) return;
+
+  container.innerHTML = "";
+  const list = Array.isArray(tpl.exercises) ? tpl.exercises : [];
+  if (list.length === 0) {
+    createExerciseBuilderRow(container);
+    return;
+  }
+  list.forEach(ex => createExerciseBuilderRow(container, {
+    ...ex,
+    uebungId: ex.exerciseId || ex.uebungId || ex.uebung_id
+  }));
+  showInfoMessage(`Vorlage „${tpl.name}“ wurde geladen.`);
 }
 
 function handlePatientUrlParams() {
@@ -96,12 +209,21 @@ function showInfoMessage(message) {
 function updateNextPatientId() {
   const npIdInput = document.getElementById("npId");
   if (npIdInput) {
-    npIdInput.value = `pat-${patients.length + 1}`;
+    let maxNum = 0;
+    patients.forEach(p => {
+      const m = String(p.id || "").match(/^pat-(\d+)$/i);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > maxNum) maxNum = n;
+      }
+    });
+    npIdInput.value = `pat-${maxNum + 1}`;
   }
 }
 
 // Patienten-Liste & Patientenakte rendern
 function renderPatientList(filter = "") {
+  sortPatientsAlphabetically();
   const q = filter.trim().toLowerCase();
   const filtered = patients.filter(p =>
     `${p.nachname} ${p.vorname}`.toLowerCase().includes(q) ||
@@ -165,7 +287,6 @@ function selectPatient(id) {
 
   document.getElementById("detailFirstName").textContent = patient.vorname || "–";
   document.getElementById("detailLastName").textContent = patient.nachname || "–";
-  document.getElementById("detailBirthdate").textContent = patient.geburtsdatum || "–";
   document.getElementById("detailEmail").textContent = patient.email || "–";
 
   const planBody = document.getElementById("detailPlanTableBody");
@@ -217,7 +338,6 @@ function clearPatientDetail() {
 
   document.getElementById("detailFirstName").textContent = "–";
   document.getElementById("detailLastName").textContent = "–";
-  document.getElementById("detailBirthdate").textContent = "–";
   document.getElementById("detailEmail").textContent = "–";
 
   const planMeta = document.getElementById("detailPlanSubtitle");
@@ -228,6 +348,66 @@ function clearPatientDetail() {
   document.getElementById("emptyPlanState").hidden = false;
 
   renderPatientList(searchInputEl ? searchInputEl.value : "");
+}
+
+// Suchbares Patienten-Dropdown (Combobox) im Plan-Modal
+function formatPatientDisplayName(patient) {
+  return `${patient.nachname.toUpperCase()} ${patient.vorname}`;
+}
+
+function renderPlanPatientDropdown(filter = "") {
+  const dropdown = document.getElementById("planPatientDropdown");
+  const hiddenInput = document.getElementById("planPatientSelect");
+  if (!dropdown) return;
+
+  sortPatientsAlphabetically();
+  const q = filter.trim().toLowerCase();
+  const matches = patients.filter(p =>
+    `${p.nachname} ${p.vorname}`.toLowerCase().includes(q) ||
+    `${p.vorname} ${p.nachname}`.toLowerCase().includes(q)
+  );
+
+  dropdown.innerHTML = "";
+
+  if (matches.length === 0) {
+    const li = document.createElement("li");
+    li.className = "combobox-empty";
+    li.textContent = "Keine passenden Patient:innen gefunden.";
+    dropdown.appendChild(li);
+    return;
+  }
+
+  matches.forEach(p => {
+    const li = document.createElement("li");
+    li.className = `combobox-option ${hiddenInput && hiddenInput.value === p.id ? "selected" : ""}`;
+    li.setAttribute("role", "option");
+    li.innerHTML = `<strong>${p.nachname.toUpperCase()}</strong> ${p.vorname}`;
+
+    li.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      selectedPatientId = p.id;
+      const searchEl = document.getElementById("planPatientSearch");
+      if (searchEl) searchEl.value = formatPatientDisplayName(p);
+      if (hiddenInput) hiddenInput.value = p.id;
+      dropdown.hidden = true;
+      loadPatientExercisesIntoBuilder(p.id);
+    });
+
+    dropdown.appendChild(li);
+  });
+}
+
+function loadPatientExercisesIntoBuilder(patientId) {
+  const rowsContainer = document.getElementById("planBuilderList");
+  if (!rowsContainer) return;
+
+  rowsContainer.innerHTML = "";
+  const current = patients.find(p => p.id === patientId);
+  if (current && Array.isArray(current.uebungsplan) && current.uebungsplan.length > 0) {
+    current.uebungsplan.forEach(ex => createExerciseBuilderRow(rowsContainer, ex));
+  } else {
+    createExerciseBuilderRow(rowsContainer);
+  }
 }
 
 // Modal & Formular-Logik
@@ -252,12 +432,12 @@ function createExerciseBuilderRow(container, data = {}) {
 
   row.innerHTML = `
     <select aria-label="Übung">${optionsHtml}</select>
-    <input type="number" min="1" placeholder="Sätze" value="${data.saetze ?? 3}" aria-label="Sätze" />
-    <input type="number" min="1" placeholder="Wiederholungen" value="${data.wiederholungen ?? 10}" aria-label="Wiederholungen" />
-    <input type="text" placeholder="z. B. 2 kg oder -" value="${data.gewicht ?? "-"}" aria-label="Gewicht" />
-    <input type="text" placeholder="z. B. Stepper oder -" value="${data.hilfsmittel ?? "-"}" aria-label="Hilfsmittel" />
-    <input type="text" placeholder="z. B. 60 s" value="${data.pause ?? "60 s"}" aria-label="Pause" />
-    <input type="text" placeholder="Häufigkeit" value="${data.haeufigkeit ?? "Jeden 2. Tag"}" aria-label="Häufigkeit" />
+    <input type="number" min="1" placeholder="Sätze" value="${data.saetze ?? ""}" aria-label="Sätze" />
+    <input type="number" min="1" placeholder="Wiederholungen" value="${data.wiederholungen ?? ""}" aria-label="Wiederholungen" />
+    <input type="text" placeholder="z. B. 2 kg oder -" value="${data.gewicht ?? ""}" aria-label="Gewicht" />
+    <input type="text" placeholder="z. B. Stepper oder -" value="${data.hilfsmittel ?? ""}" aria-label="Hilfsmittel" />
+    <input type="text" placeholder="z. B. 60 s" value="${data.pause ?? ""}" aria-label="Pause" />
+    <input type="text" placeholder="Häufigkeit" value="${data.haeufigkeit ?? ""}" aria-label="Häufigkeit" />
     <button type="button" class="btn-remove-row" title="Übung entfernen" aria-label="Übung entfernen">
       <i class="fa-solid fa-trash-can"></i>
     </button>
@@ -268,22 +448,28 @@ function createExerciseBuilderRow(container, data = {}) {
 }
 
 function populatePlanModal() {
-  const select = document.getElementById("planPatientSelect");
-  if (!select) return;
+  const searchEl = document.getElementById("planPatientSearch");
+  const hiddenEl = document.getElementById("planPatientSelect");
+  const dropdown = document.getElementById("planPatientDropdown");
+  const templateSel = document.getElementById("planTemplateSelect");
 
-  select.innerHTML = patients
-    .map(p => `<option value="${p.id}" ${p.id === selectedPatientId ? "selected" : ""}>${p.nachname.toUpperCase()} ${p.vorname}</option>`)
-    .join("");
+  if (templateSel) templateSel.value = "";
+  if (dropdown) dropdown.hidden = true;
 
-  const rowsContainer = document.getElementById("planBuilderList");
-  if (!rowsContainer) return;
-
-  rowsContainer.innerHTML = "";
-  const current = patients.find(p => p.id === selectedPatientId);
-  if (current && Array.isArray(current.uebungsplan) && current.uebungsplan.length > 0) {
-    current.uebungsplan.forEach(ex => createExerciseBuilderRow(rowsContainer, ex));
+  const current = patients.find(p => p.id === selectedPatientId) || patients[0];
+  if (current) {
+    selectedPatientId = current.id;
+    if (searchEl) searchEl.value = formatPatientDisplayName(current);
+    if (hiddenEl) hiddenEl.value = current.id;
+    loadPatientExercisesIntoBuilder(current.id);
   } else {
-    createExerciseBuilderRow(rowsContainer);
+    if (searchEl) searchEl.value = "";
+    if (hiddenEl) hiddenEl.value = "";
+    const rowsContainer = document.getElementById("planBuilderList");
+    if (rowsContainer) {
+      rowsContainer.innerHTML = "";
+      createExerciseBuilderRow(rowsContainer);
+    }
   }
 }
 
@@ -292,7 +478,6 @@ function populateEditPatientModal() {
   if (!current) return;
   document.getElementById("epFirstName").value = current.vorname || "";
   document.getElementById("epLastName").value = current.nachname || "";
-  document.getElementById("epBirthdate").value = current.geburtsdatum !== "–" ? current.geburtsdatum : "";
   document.getElementById("epEmail").value = current.email !== "–" ? current.email : "";
 }
 
@@ -304,6 +489,8 @@ function openModal(modalId) {
   if (modalId === "modalCreatePlan") populatePlanModal();
   if (modalId === "modalEditPatient") populateEditPatientModal();
   if (modalId === "modalCreatePdf") {
+    const pdfTemplateSel = document.getElementById("pdfTemplateSelect");
+    if (pdfTemplateSel) pdfTemplateSel.value = "";
     const pdfRows = document.getElementById("pdfBuilderList");
     if (pdfRows && pdfRows.children.length === 0) {
       createExerciseBuilderRow(pdfRows);
@@ -320,6 +507,8 @@ function openModal(modalId) {
 
 function closeAllModals() {
   document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+  const dropdown = document.getElementById("planPatientDropdown");
+  if (dropdown) dropdown.hidden = true;
   document.body.style.overflow = "";
 }
 
@@ -552,7 +741,43 @@ function initEventListeners() {
     });
   }
 
-  // Lösch-Dialog & Ausführung (Patienten oder Übungsplan löschen)
+  // Combobox
+  const planPatientSearch = document.getElementById("planPatientSearch");
+  const planPatientDropdown = document.getElementById("planPatientDropdown");
+  if (planPatientSearch && planPatientDropdown) {
+    planPatientSearch.addEventListener("focus", () => {
+      renderPlanPatientDropdown("");
+      planPatientDropdown.hidden = false;
+    });
+    planPatientSearch.addEventListener("input", (e) => {
+      const hiddenEl = document.getElementById("planPatientSelect");
+      if (hiddenEl) hiddenEl.value = "";
+      renderPlanPatientDropdown(e.target.value);
+      planPatientDropdown.hidden = false;
+    });
+    planPatientSearch.addEventListener("blur", () => {
+      setTimeout(() => {
+        planPatientDropdown.hidden = true;
+      }, 150);
+    });
+  }
+
+  // Vorlagen-Auswahl
+  const planTemplateSelect = document.getElementById("planTemplateSelect");
+  if (planTemplateSelect) {
+    planTemplateSelect.addEventListener("change", (e) => {
+      applyTemplateToBuilder(e.target.value, "planBuilderList");
+    });
+  }
+
+  const pdfTemplateSelect = document.getElementById("pdfTemplateSelect");
+  if (pdfTemplateSelect) {
+    pdfTemplateSelect.addEventListener("change", (e) => {
+      applyTemplateToBuilder(e.target.value, "pdfBuilderList");
+    });
+  }
+
+  // Lösch-Dialog & Ausführung
   let pendingDeleteAction = null;
 
   function openConfirmDeleteModal({ title, message, onConfirm }) {
@@ -566,9 +791,9 @@ function initEventListeners() {
 
   const btnConfirmDeleteExecute = document.getElementById("btnConfirmDeleteExecute");
   if (btnConfirmDeleteExecute) {
-    btnConfirmDeleteExecute.addEventListener("click", () => {
+    btnConfirmDeleteExecute.addEventListener("click", async () => {
       if (typeof pendingDeleteAction === "function") {
-        pendingDeleteAction();
+        await pendingDeleteAction();
       }
       pendingDeleteAction = null;
       closeAllModals();
@@ -585,8 +810,33 @@ function initEventListeners() {
       openConfirmDeleteModal({
         title: "Patient:in löschen",
         message: `Möchtest du ${patient.vorname} ${patient.nachname} (${patient.id}) wirklich aus der Patient:innenliste löschen?`,
-        onConfirm: () => {
+        onConfirm: async () => {
           const deletedName = `${patient.vorname} ${patient.nachname}`;
+
+          // verknüpfte Pläne löschen
+          const { error: planErr } = await sb
+            .from("patient_plans")
+            .delete()
+            .eq("patient_id", patient.id);
+
+          if (planErr) {
+            console.error("Fehler beim Löschen der Pläne:", planErr);
+            showInfoMessage(`Fehler beim Löschen des Plans: ${planErr.message}`);
+            return;
+          }
+
+          //Patient löschen
+          const { error } = await sb
+            .from("patients")
+            .delete()
+            .eq("id", patient.id);
+
+          if (error) {
+            console.error("Fehler beim Löschen der/des Patient:in:", error);
+            showInfoMessage(`Fehler beim Löschen: ${error.message}`);
+            return;
+          }
+
           patients = patients.filter(p => p.id !== patient.id);
           updateNextPatientId();
 
@@ -616,7 +866,18 @@ function initEventListeners() {
       openConfirmDeleteModal({
         title: "Übungsplan löschen",
         message: `Möchtest du den gesamten Übungsplan von ${patient.vorname} ${patient.nachname} wirklich löschen?`,
-        onConfirm: () => {
+        onConfirm: async () => {
+          const { error } = await sb
+            .from("patient_plans")
+            .delete()
+            .eq("patient_id", patient.id);
+
+          if (error) {
+            console.error("Fehler beim Löschen des Übungsplans:", error);
+            showInfoMessage(`Fehler beim Löschen: ${error.message}`);
+            return;
+          }
+
           patient.uebungsplan = [];
           selectPatient(patient.id);
           showInfoMessage(`Übungsplan von ${patient.vorname} ${patient.nachname} wurde gelöscht.`);
@@ -625,56 +886,87 @@ function initEventListeners() {
     });
   }
 
-  // Patient anlegen & Registrierungslink aussenden
+  // Patient anlegen
   const formNewPatient = document.getElementById("formNewPatient");
   if (formNewPatient) {
-    formNewPatient.addEventListener("submit", (e) => {
+    formNewPatient.addEventListener("submit", async (e) => {
       e.preventDefault();
       const vorname = document.getElementById("npFirstName").value.trim();
       const nachname = document.getElementById("npLastName").value.trim();
       const email = document.getElementById("npEmail").value.trim();
-      const rawDate = document.getElementById("npBirthdate").value;
-      const geburtsdatum = rawDate ? rawDate.split("-").reverse().join(".") : "–";
       const newId = document.getElementById("npId")?.value || `pat-${patients.length + 1}`;
+
+      const { error } = await sb.from("patients").insert({
+        id: newId,
+        vorname,
+        nachname,
+        email,
+        registrierung_status: "Einladung gesendet"
+      });
+
+      if (error) {
+        console.error("Fehler beim Anlegen in Supabase:", error);
+        showInfoMessage(`Fehler beim Speichern: ${error.message}`);
+        return;
+      }
 
       patients.push({
         id: newId,
         vorname,
         nachname,
-        geburtsdatum,
         email,
         registrierungStatus: "Einladung gesendet",
         uebungsplan: []
       });
 
+      sortPatientsAlphabetically();
       e.target.reset();
       updateNextPatientId();
       closeAllModals();
       selectPatient(newId);
-      showInfoMessage(`Registrierungslink wurde an ${email} gesendet.`);
+      showInfoMessage(`${vorname} ${nachname} wurde angelegt.`);
     });
   }
 
   // Patientendaten bearbeiten
   const formEditPatient = document.getElementById("formEditPatient");
   if (formEditPatient) {
-    formEditPatient.addEventListener("submit", (e) => {
+    formEditPatient.addEventListener("submit", async (e) => {
       e.preventDefault();
       const current = patients.find(p => p.id === selectedPatientId);
       if (!current) return;
 
-      current.vorname = document.getElementById("epFirstName").value.trim() || current.vorname;
-      current.nachname = document.getElementById("epLastName").value.trim() || current.nachname;
-      current.geburtsdatum = document.getElementById("epBirthdate").value.trim() || "–";
-      current.email = document.getElementById("epEmail").value.trim() || "–";
+      const updatedVorname = document.getElementById("epFirstName").value.trim() || current.vorname;
+      const updatedNachname = document.getElementById("epLastName").value.trim() || current.nachname;
+      const updatedEmail = document.getElementById("epEmail").value.trim() || "–";
 
+      const { error } = await sb
+        .from("patients")
+        .update({
+          vorname: updatedVorname,
+          nachname: updatedNachname,
+          email: updatedEmail
+        })
+        .eq("id", current.id);
+
+      if (error) {
+        console.error("Fehler beim Aktualisieren in Supabase:", error);
+        showInfoMessage(`Fehler beim Speichern: ${error.message}`);
+        return;
+      }
+
+      current.vorname = updatedVorname;
+      current.nachname = updatedNachname;
+      current.email = updatedEmail;
+
+      sortPatientsAlphabetically();
       closeAllModals();
       selectPatient(current.id);
       showInfoMessage(`Daten von ${current.vorname} ${current.nachname} aktualisiert.`);
     });
   }
 
-  // Übungszeile hinzufügen
+  // Übungszeile hinzufügen (Plan)
   const btnAddPlanRow = document.getElementById("btnAddPlanExerciseRow");
   if (btnAddPlanRow) {
     btnAddPlanRow.addEventListener("click", () => {
@@ -682,46 +974,78 @@ function initEventListeners() {
     });
   }
 
-  // PatientenWechsel im Modal
-  const planPatientSelect = document.getElementById("planPatientSelect");
-  if (planPatientSelect) {
-    planPatientSelect.addEventListener("change", (e) => {
-      selectedPatientId = e.target.value;
-      populatePlanModal();
-    });
-  }
-
-  // Übungsplan speichern
+  // Übungsplan
   const formCreatePlan = document.getElementById("formCreatePlan");
   if (formCreatePlan) {
-    formCreatePlan.addEventListener("submit", (e) => {
+    formCreatePlan.addEventListener("submit", async (e) => {
       e.preventDefault();
       const targetId = document.getElementById("planPatientSelect").value;
       const patient = patients.find(p => p.id === targetId);
-      if (!patient) return;
+      if (!patient) {
+        showInfoMessage("Bitte zuerst eine:n Patient:in aus der Liste auswählen.");
+        return;
+      }
 
       const rows = document.querySelectorAll("#planBuilderList .exercise-builder-row");
-      patient.uebungsplan = Array.from(rows).map(row => {
+      const newPlan = Array.from(rows).map((row, idx) => {
         const inputs = row.querySelectorAll("input");
         return {
           uebungId: row.querySelector("select").value,
-          saetze: parseInt(inputs[0].value, 10) || 3,
-          wiederholungen: parseInt(inputs[1].value, 10) || 10,
+          saetze: inputs[0].value.trim() ? parseInt(inputs[0].value, 10) : null,
+          wiederholungen: inputs[1].value.trim() ? parseInt(inputs[1].value, 10) : null,
           gewicht: inputs[2].value.trim() || "-",
           hilfsmittel: inputs[3].value.trim() || "-",
-          pause: inputs[4].value.trim() || "60 s",
-          haeufigkeit: inputs[5].value.trim() || "Jeden 2. Tag",
-          erledigtHeute: false
+          pause: inputs[4].value.trim() || "-",
+          haeufigkeit: inputs[5].value.trim() || "-",
+          sortOrder: idx + 1
         };
       });
 
+      // Alte Zeilen löschen
+      const { error: delError } = await sb
+        .from("patient_plans")
+        .delete()
+        .eq("patient_id", targetId);
+
+      if (delError) {
+        console.error("Fehler beim Löschen des alten Plans:", delError);
+        showInfoMessage(`Fehler beim Speichern: ${delError.message}`);
+        return;
+      }
+
+      //Neue Zeilen einfügen
+      if (newPlan.length > 0) {
+        const dbRows = newPlan.map(ex => ({
+          patient_id: targetId,
+          uebung_id: ex.uebungId,
+          sort_order: ex.sortOrder,
+          saetze: ex.saetze,
+          wiederholungen: ex.wiederholungen,
+          gewicht: ex.gewicht,
+          hilfsmittel: ex.hilfsmittel,
+          pause: ex.pause,
+          haeufigkeit: ex.haeufigkeit
+        }));
+
+        const { error: insError } = await sb
+          .from("patient_plans")
+          .insert(dbRows);
+
+        if (insError) {
+          console.error("Fehler beim Speichern des neuen Plans:", insError);
+          showInfoMessage(`Fehler beim Speichern: ${insError.message}`);
+          return;
+        }
+      }
+
+      patient.uebungsplan = newPlan;
       closeAllModals();
       selectPatient(targetId);
       showInfoMessage(`Übungsplan für ${patient.vorname} ${patient.nachname} gespeichert.`);
     });
   }
 
-  // Übungszeile hinzufügen
+  // Übungszeile hinzufügen (PDF)
   const btnAddPdfRow = document.getElementById("btnAddPdfExerciseRow");
   if (btnAddPdfRow) {
     btnAddPdfRow.addEventListener("click", () => {
@@ -746,12 +1070,12 @@ function initEventListeners() {
         const inputs = row.querySelectorAll("input");
         return {
           uebungId: row.querySelector("select").value,
-          saetze: parseInt(inputs[0].value, 10) || 3,
-          wiederholungen: parseInt(inputs[1].value, 10) || 10,
+          saetze: inputs[0].value.trim() ? parseInt(inputs[0].value, 10) : null,
+          wiederholungen: inputs[1].value.trim() ? parseInt(inputs[1].value, 10) : null,
           gewicht: inputs[2].value.trim() || "-",
           hilfsmittel: inputs[3].value.trim() || "-",
-          pause: inputs[4].value.trim() || "60 s",
-          haeufigkeit: inputs[5].value.trim() || "Jeden 2. Tag"
+          pause: inputs[4].value.trim() || "-",
+          haeufigkeit: inputs[5].value.trim() || "-"
         };
       });
 

@@ -8,40 +8,101 @@ function getTodayKey() {
   return `${year}-${month}-${day}`;
 }
 
-async function initOverview() {
-  const [uebungenRes, patientenRes] = await Promise.all([
-    fetch('./uebungen.json'),
-    fetch('./fiktive_patienten.json')
-  ]);
-
-  const uebungen = await uebungenRes.json();
-  const patienten = await patientenRes.json();
-
-  const demoPatient = patienten.find(p =>
-    (p.uebungsplan || []).some(item => {
-      const details = uebungen.find(u => u.id === item.uebungId);
-      return details && Array.isArray(details.gutZuWissen) && details.gutZuWissen.length > 0;
-    })
-  ) || patienten[0];
-
-  const today = getTodayKey();
-  const savedDate = localStorage.getItem('jl_beta_progress_date');
-  let savedProgress = {};
-
-  if (savedDate === today) {
-    savedProgress = JSON.parse(localStorage.getItem('jl_beta_progress')) || {};
-  } else {
-    localStorage.removeItem('jl_beta_progress');
-    localStorage.setItem('jl_beta_progress_date', today);
+function toArray(val) {
+  if (Array.isArray(val)) return val;
+  if (typeof val === 'string' && val.trim()) {
+    return val.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   }
+  return [];
+}
 
-  mergedPlan = (demoPatient.uebungsplan || []).map(item => {
-    const details = uebungen.find(u => u.id === item.uebungId);
-    const isDone = savedProgress[item.uebungId] === true;
-    return { ...item, ...details, erledigtHeute: isDone };
-  });
+async function initOverview() {
+  try {
+    // Auth check
+    const auth = await requireAuth(['patient']);
+    if (!auth) return;
 
-  renderOverview();
+    const { profile } = auth;
+    const patientId = profile.patient_id;
+
+    // Begrüßung
+    const heroHeading = document.querySelector('#hero-banner h2');
+    if (heroHeading && profile.display_name) {
+      heroHeading.textContent = `Willkommen zurück, ${profile.display_name}!`;
+    }
+
+    if (!patientId) {
+      document.getElementById('open-exercises-text').textContent =
+        'Dein Konto ist noch mit keinem Patientenprofil verknüpft.';
+      document.getElementById('status-subtext').textContent =
+        'Bitte wende dich an deine Therapeutin.';
+      document.getElementById('start-training-btn').style.display = 'none';
+      return;
+    }
+
+    const today = getTodayKey();
+
+    // Daten laden
+    const [planRes, exercisesRes, progressRes] = await Promise.all([
+      sb.from('patient_plans')
+        .select('*')
+        .eq('patient_id', patientId)
+        .order('sort_order', { ascending: true }),
+      sb.from('exercises').select('*'),
+      sb.from('daily_progress')
+        .select('uebung_id, erledigt')
+        .eq('patient_id', patientId)
+        .eq('progress_date', today)
+    ]);
+
+    if (planRes.error) throw new Error(`patient_plans: ${planRes.error.message}`);
+    if (exercisesRes.error) throw new Error(`exercises: ${exercisesRes.error.message}`);
+    if (progressRes.error) throw new Error(`daily_progress: ${progressRes.error.message}`);
+
+    // Übungen mappen
+    const exerciseMap = {};
+    (exercisesRes.data || []).forEach(ex => {
+      exerciseMap[ex.id] = {
+        name: ex.name || ex.id,
+        bildStart: ex.bild_start || '',
+        bildAusfuehrung: ex.bild_ausfuehrung || '',
+        startposition: toArray(ex.startposition),
+        ausfuehrung: toArray(ex.ausfuehrung),
+        zuBeachten: toArray(ex.zu_beachten),
+        gutZuWissen: toArray(ex.gut_zu_wissen)
+      };
+    });
+
+    // Fortschritt mappen
+    const progressMap = {};
+    (progressRes.data || []).forEach(row => {
+      progressMap[row.uebung_id] = row.erledigt === true;
+    });
+
+    // Daten mergen
+    mergedPlan = (planRes.data || []).map(item => {
+      const details = exerciseMap[item.uebung_id] || { name: item.uebung_id };
+      return {
+        uebungId: item.uebung_id,
+        saetze: item.saetze,
+        wiederholungen: item.wiederholungen,
+        gewicht: item.gewicht,
+        hilfsmittel: item.hilfsmittel,
+        pause: item.pause,
+        haeufigkeit: item.haeufigkeit,
+        ...details,
+        erledigtHeute: progressMap[item.uebung_id] === true
+      };
+    });
+
+    renderOverview();
+  } catch (error) {
+    console.error('Fehler beim Laden des Tagesplans:', error);
+    const statusText = document.getElementById('open-exercises-text');
+    const statusSubtext = document.getElementById('status-subtext');
+    if (statusText) statusText.textContent = 'Trainingsplan konnte nicht geladen werden.';
+    if (statusSubtext) statusSubtext.textContent = 'Bitte lade die Seite neu oder prüfe deine Verbindung.';
+  }
 }
 
 function renderOverview() {
@@ -52,22 +113,51 @@ function renderOverview() {
   const openCount = mergedPlan.filter(u => !u.erledigtHeute).length;
   const doneCount = totalCount - openCount;
 
+  const statusKicker = document.getElementById('status-kicker');
   const statusText = document.getElementById('open-exercises-text');
+  const statusSubtitle = document.getElementById('status-subtitle');
   const statusSubtext = document.getElementById('status-subtext');
   const startBtn = document.getElementById('start-training-btn');
 
+  if (totalCount === 0) {
+    if (statusKicker) statusKicker.textContent = 'DEIN STATUS';
+    statusText.textContent = 'Aktuell ist noch kein Übungsplan hinterlegt.';
+    if (statusSubtitle) statusSubtitle.textContent = '';
+    if (statusSubtext) statusSubtext.textContent = 'Sobald deine Therapeutin einen Plan erstellt, erscheint er hier.';
+    startBtn.style.display = 'none';
+    return;
+  }
+
+  startBtn.style.display = '';
+
   if (doneCount === 0) {
-    statusText.textContent = `Du hast heute ${totalCount} offene Übungen auf deinem Plan.`;
-    if (statusSubtext) statusSubtext.textContent = 'Starte jetzt entspannt in dein heutiges Training.';
+    // Noch nicht begonnen
+    const uebungText = totalCount === 1 ? 'wartet 1 Übung' : `warten ${totalCount} Übungen`;
+    if (statusKicker) statusKicker.textContent = 'BEREIT FÜR HEUTE';
+    statusText.textContent = 'Dein Training wartet auf dich!';
+    if (statusSubtitle) statusSubtitle.textContent = 'Jede Bewegung zählt!';
+    if (statusSubtext) {
+      statusSubtext.textContent = `Heute ${uebungText} auf dich. Nimm dir bewusst Zeit und starte ganz in deinem Tempo.`;
+    }
     startBtn.innerHTML = '<span>TRAINING STARTEN</span> <i class="fa-solid fa-arrow-right"></i>';
   } else if (openCount > 0) {
-    const uebungWort = openCount === 1 ? 'offene Übung' : 'offene Übungen';
-    statusText.textContent = `Du hast noch ${openCount} ${uebungWort} in deinem heutigen Tagesplan.`;
-    if (statusSubtext) statusSubtext.textContent = 'Mache dort weiter, wo du aufgehört hast.';
+    // Bereits begonnen
+    const geschafftText = doneCount === 1 ? 'eine Übung' : `${doneCount} Übungen`;
+    if (statusKicker) statusKicker.textContent = `${doneCount} VON ${totalCount} ERLEDIGT`;
+    statusText.textContent = 'Du bist schon mittendrin!';
+    if (statusSubtitle) statusSubtitle.textContent = 'Weiter so!';
+    if (statusSubtext) {
+      statusSubtext.textContent = `Du hast bereits ${geschafftText} geschafft. Noch ${openCount === 1 ? 'eine Übung wartet' : `${openCount} Übungen warten`} auf dich. Mach einfach dort weiter, wo du aufgehört hast.`;
+    }
     startBtn.innerHTML = '<span>TRAINING FORTSETZEN</span> <i class="fa-solid fa-arrow-right"></i>';
   } else {
-    statusText.textContent = 'Super! Du hast heute alle Übungen geschafft.';
-    if (statusSubtext) statusSubtext.textContent = 'Wir sehen uns zu deinem morgigen Training wieder.';
+    // Alle erledigt
+    if (statusKicker) statusKicker.textContent = `${totalCount} VON ${totalCount} ERLEDIGT`;
+    statusText.textContent = 'Tagesziel erreicht!';
+    if (statusSubtitle) statusSubtitle.textContent = 'Das hast du großartig gemacht!';
+    if (statusSubtext) {
+      statusSubtext.textContent = 'Du hast alle Übungen für heute geschafft. Sei stolz auf dich – du hast dir heute aktiv Zeit für deine Gesundheit genommen!';
+    }
     startBtn.innerHTML = '<span>ÜBUNGEN ERNEUT ANSEHEN</span> <i class="fa-solid fa-arrow-right"></i>';
   }
 

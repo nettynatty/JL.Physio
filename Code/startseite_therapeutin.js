@@ -1,30 +1,36 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  let patients = [];
+  //Login & Rolle prüfen
+  const auth = await requireAuth(["therapist_full", "admin"]);
+  if (!auth) return;
+
   let exercises = [];
 
   const patientsCountEl = document.getElementById("active-patients-count");
   const exercisesCountEl = document.getElementById("catalog-exercises-count");
+  const patientsSubtextEl = document.getElementById("patients-subtext");
 
-  // Praxis-Überblick (Zahlen)
+  // Praxis-Überblick
   try {
     const [patientsRes, exercisesRes] = await Promise.all([
-      fetch("fiktive_patienten.json"),
-      fetch("uebungen.json")
+      sb.from("patients").select("id", { count: "exact", head: true }),
+      sb.from("exercises").select("id, name")
     ]);
 
-    if (patientsRes.ok) {
-      const patientsData = await patientsRes.json();
-      patients = Array.isArray(patientsData) ? patientsData : [];
-      if (patientsCountEl) {
-        patientsCountEl.textContent = patients.length;
+    if (patientsRes.error) {
+      console.error("Fehler beim Laden der Patient:innen:", patientsRes.error);
+      if (patientsSubtextEl) patientsSubtextEl.textContent = "Fehler beim Laden";
+    } else if (patientsCountEl) {
+      patientsCountEl.textContent = patientsRes.count ?? 0;
+      if (patientsSubtextEl) {
+        patientsSubtextEl.textContent =
+          patientsRes.count === 0 ? "Noch keine Patient:innen" : "Alle Pläne aktuell";
       }
     }
 
-    if (exercisesRes.ok) {
-      const exercisesData = await exercisesRes.json();
-      exercises = Array.isArray(exercisesData)
-        ? exercisesData
-        : (exercisesData.uebungen || []);
+    if (exercisesRes.error) {
+      console.error("Fehler beim Laden der Übungen:", exercisesRes.error);
+    } else {
+      exercises = Array.isArray(exercisesRes.data) ? exercisesRes.data : [];
       if (exercisesCountEl) {
         exercisesCountEl.textContent = exercises.length;
       }
@@ -43,8 +49,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const query = searchInput.value.trim();
         if (!query) return;
 
-        const matchesExercise = exercises.some((ex) =>
-          ex.name && ex.name.toLowerCase().includes(query.toLowerCase())
+        const matchesExercise = exercises.some(
+          (ex) => ex.name && ex.name.toLowerCase().includes(query.toLowerCase())
         );
 
         if (matchesExercise) {

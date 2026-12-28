@@ -1,3 +1,58 @@
+/* Willkommen-Banner */
+.hero-welcome {
+  width: 100%;
+  min-height: clamp(260px, 24vw, 420px);
+  display: flex;
+  align-items: flex-end;
+  background-color: var(--primary-olive);
+  background-image: linear-gradient(
+      to top,
+      rgba(0, 60, 41, 0.88) 0%,
+      rgba(111, 138, 109, 0.55) 55%,
+      rgba(111, 138, 109, 0.05) 100%
+    ),
+    url('uebungskatalog-bild.jpg');
+  background-size: cover;
+  background-position: center 15%;
+  padding: 40px 0;
+  margin-bottom: 40px;
+}
+
+/* Tabs (Übungen / Vorlagen) */
+.catalog-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.catalog-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background-color: var(--white);
+  color: var(--primary-dark);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.catalog-tab:hover {
+  border-color: var(--primary-sage);
+  background-color: rgba(127, 156, 138, 0.12);
+}
+
+.catalog-tab.active {
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: var(--white);
+}
+
 .catalog-toolbar {
   display: flex;
   justify-content: space-between;
@@ -51,7 +106,7 @@
   color: var(--primary-dark);
 }
 
-/* Übungscards Grid*/
+/* Übungscards & Vorlagencards Grid */
 .exercise-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -145,6 +200,12 @@
   margin-top: auto;
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
+.exercise-card-footer-between {
+  justify-content: space-between;
 }
 
 .catalog-empty-state {
@@ -163,7 +224,7 @@
   margin-bottom: 10px;
 }
 
-/* Detail Modal*/
+/* Detail Modal */
 .modal-dialog-lg {
   max-width: 860px;
 }
@@ -404,12 +465,12 @@
 
 .image-upload-controls {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-/* Tag Auswahl*/
+/* Tag Auswahl */
 .selectable-tag-grid {
   display: flex;
   flex-wrap: wrap;
@@ -456,6 +517,78 @@
   font-weight: 900;
   font-size: 11px;
   color: var(--primary-dark);
+}
+
+/* Vorlagen */
+.tpl-card-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 2px 0 8px;
+  line-height: 1.45;
+}
+
+.tpl-card-list {
+  margin: 4px 0 14px;
+  font-size: 13px;
+}
+
+.tpl-detail-desc {
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.tpl-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.tpl-preview-item {
+  padding: 10px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background-color: var(--bg-cream);
+  font-size: 14px;
+  color: var(--primary-dark);
+}
+
+.tpl-exercises-section {
+  margin-top: 20px;
+}
+
+.tpl-exercises-header {
+  margin-bottom: 12px;
+}
+
+.tpl-exercise-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+.tpl-ex-select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background-color: var(--white);
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text-dark);
+}
+
+.tpl-ex-select:focus {
+  outline: none;
+  border-color: var(--primary-dark);
+}
+
+.tpl-dosage-hint {
+  margin-top: 8px;
 }
 
 @media (max-width: 960px) {

@@ -5,18 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="only light" />
   <title>JL Physio – Mein Tagesplan</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="patientenansicht.css" />
 </head>
 <body>
 
-  <header>
+<header>
     <div class="header-top">
       <a href="index.html" class="brand">
         <img src="logo.png" alt="JL Physio Logo" class="brand-logo-img" />
       </a>
+
+      <div class="header-actions">
+        <button type="button" class="header-pill-btn" id="btnOpenPasswordModal" title="Passwort ändern">
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+          <span>Passwort ändern</span>
+        </button>
+
+        <button type="button" class="header-pill-btn header-pill-btn-logout" onclick="logoutUser()" title="Abmelden">
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+          <span>Abmelden</span>
+        </button>
+      </div>
     </div>
-  </header>
+</header>
 
   <section class="hero-welcome" id="hero-banner">
     <div class="hero-inner">
@@ -35,9 +49,11 @@
         <div class="section-line"></div>
       </div>
 
-      <div class="card status-card">
+      <div class="card status-card status-card-highlight">
         <div class="status-card-content">
+          <span class="status-kicker" id="status-kicker">DEIN STATUS</span>
           <h3 id="open-exercises-text">Lade deinen Trainingsplan ...</h3>
+          <p class="status-subtitle" id="status-subtitle"></p>
           <p class="muted-text" id="status-subtext">Einen kleinen Moment bitte.</p>
           <button type="button" class="btn btn-primary" id="start-training-btn">
             <span>TRAINING STARTEN</span> <i class="fa-solid fa-arrow-right"></i>
@@ -60,6 +76,37 @@
       </div>
     </section>
   </main>
+
+  <!-- Passwort Modal -->
+  <div class="pw-modal-backdrop" id="passwordModal" aria-hidden="true">
+    <div class="pw-modal-card" role="dialog" aria-modal="true" aria-labelledby="pwModalTitle">
+      <div class="pw-modal-header">
+        <h3 id="pwModalTitle">Passwort ändern</h3>
+        <button type="button" class="pw-modal-close" id="btnClosePasswordModal" aria-label="Schließen">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="changePasswordForm">
+        <div class="pw-field">
+          <label for="newPasswordInput">Neues Passwort</label>
+          <input type="password" id="newPasswordInput" minlength="6" required placeholder="Mind. 6 Zeichen" />
+        </div>
+
+        <div class="pw-field">
+          <label for="confirmPasswordInput">Neues Passwort bestätigen</label>
+          <input type="password" id="confirmPasswordInput" minlength="6" required placeholder="Passwort wiederholen" />
+        </div>
+
+        <p class="pw-feedback" id="passwordFeedback" aria-live="polite"></p>
+
+        <div class="pw-modal-actions">
+          <button type="button" class="pw-btn-secondary" id="btnCancelPasswordModal">Abbrechen</button>
+          <button type="submit" class="pw-btn-primary" id="btnSavePassword">Passwort speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <footer>
     <div class="footer-inner">

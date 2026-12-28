@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>JL Physio – Patient:innenverwaltung</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="patientenverwaltung.css" />
   <script src="patientenverwaltung.js" defer></script>
 </head>
 <body>
-
 
   <header>
     <div class="header-top">
@@ -17,10 +18,16 @@
         <img src="logo.png" alt="JL Physio Logo" class="brand-logo-img" />
       </a>
 
-      <div class="search-box">
-        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input type="search" id="globalSearchInput" placeholder="Suche" aria-label="Globale Suche" />
-      </div>
+      <div class="header-actions">
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" id="globalSearchInput" placeholder="Suche" aria-label="Suche" />
+        </div>
+        <button type="button" class="header-pill-btn header-pill-btn-logout" onclick="logoutUser()" title="Abmelden">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span>Abmelden</span>
+        </button>
+        </div>
     </div>
 
     <nav aria-label="Hauptnavigation">
@@ -41,8 +48,7 @@
     </div>
   </section>
 
-
-  <!--Hauptbereich-->
+  <!-- Hauptbereich -->
   <main>
     <div class="action-bar">
       <button type="button" class="btn btn-primary" data-modal-open="modalNewPatient">
@@ -124,10 +130,6 @@
               <dd id="detailLastName">–</dd>
             </div>
             <div class="data-item">
-              <dt>Geburtsdatum</dt>
-              <dd id="detailBirthdate">–</dd>
-            </div>
-            <div class="data-item">
               <dt>E-Mail</dt>
               <dd id="detailEmail">–</dd>
             </div>
@@ -188,18 +190,16 @@
     </div>
   </main>
 
+  <footer>
+    <div class="footer-inner">
+      <span>JL Physio – Ihr digitaler Übungsbegleiter &bull; by Jasmin Lacher, BSc.</span>
+      <span class="footer-credit-right">
+        Konzeption, Design &amp; Entwicklung by Natalie Marie Neumayer
+      </span>
+    </div>
+  </footer>
 
-    <footer>
-        <div class="footer-inner">
-            <span>JL Physio – Ihr digitaler Übungsbegleiter &bull; by Jasmin Lacher, BSc.</span>
-            <span class="footer-credit-right">
-            Konzeption, Design & Entwicklung by Natalie Marie Neumayer
-            </span>
-        </div>
-    </footer>
-
-
-  <!-- Patienten anlegen Modal-->
+  <!-- Patienten anlegen Modal -->
   <div class="modal-backdrop" id="modalNewPatient" role="dialog" aria-modal="true" aria-labelledby="titleNewPatient">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -226,10 +226,6 @@
             <label for="npLastName">Nachname *</label>
             <input type="text" id="npLastName" name="nachname" placeholder="Nachname eingeben" required />
           </div>
-          <div class="form-group">
-            <label for="npBirthdate">Geburtsdatum *</label>
-            <input type="date" id="npBirthdate" name="birthdate" required />
-          </div>
           <div class="form-group form-group-full">
             <label for="npEmail">E-Mail *</label>
             <input type="email" id="npEmail" name="email" placeholder="name@beispiel.at" required />
@@ -254,7 +250,7 @@
     </div>
   </div>
 
-  <!-- Patientendaten bearbeiten Modal-->
+  <!-- Patientendaten bearbeiten Modal -->
   <div class="modal-backdrop" id="modalEditPatient" role="dialog" aria-modal="true" aria-labelledby="titleEditPatient">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -277,11 +273,7 @@
             <label for="epLastName">Nachname</label>
             <input type="text" id="epLastName" required />
           </div>
-          <div class="form-group">
-            <label for="epBirthdate">Geburtsdatum</label>
-            <input type="text" id="epBirthdate" placeholder="TT.MM.JJJJ" />
-          </div>
-          <div class="form-group">
+          <div class="form-group form-group-full">
             <label for="epEmail">E-Mail</label>
             <input type="email" id="epEmail" />
           </div>
@@ -295,7 +287,7 @@
     </div>
   </div>
 
-  <!-- Plan erstellen/bearbeiten Modal-->
+  <!-- Plan erstellen/bearbeiten Modal -->
   <div class="modal-backdrop" id="modalCreatePlan" role="dialog" aria-modal="true" aria-labelledby="titleCreatePlan">
     <div class="modal-dialog modal-dialog-xl">
       <div class="modal-header">
@@ -309,11 +301,30 @@
       </div>
 
       <form id="formCreatePlan" class="modal-body">
-        <div class="form-group">
-          <label for="planPatientSelect">Patient:in auswählen</label>
-          <select id="planPatientSelect" required>
-            <!--dynamische Befüllung -->
-          </select>
+        <div class="form-grid">
+          <!-- Suchbares Patienten-Listenfeld (Combobox) -->
+          <div class="form-group patient-combobox">
+            <label for="planPatientSearch">Patient:in auswählen *</label>
+            <div class="combobox-input-wrap">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="planPatientSearch"
+                placeholder="Nachname oder Vorname eingeben …"
+                autocomplete="off"
+              />
+            </div>
+            <input type="hidden" id="planPatientSelect" required />
+            <ul id="planPatientDropdown" class="combobox-dropdown" role="listbox" hidden></ul>
+          </div>
+
+          <!-- Optional: Vorlage laden -->
+          <div class="form-group">
+            <label for="planTemplateSelect">Aus Vorlage laden (optional)</label>
+            <select id="planTemplateSelect">
+              <option value="">– Keine Vorlage gewählt –</option>
+            </select>
+          </div>
         </div>
 
         <div class="plan-builder-header">
@@ -350,7 +361,7 @@
     </div>
   </div>
 
-  <!-- PDF erstellen Modal (für nicht-registrierte Patienten)-->
+  <!-- PDF erstellen Modal (für nicht-registrierte Patienten) -->
   <div class="modal-backdrop" id="modalCreatePdf" role="dialog" aria-modal="true" aria-labelledby="titleCreatePdf">
     <div class="modal-dialog modal-dialog-xl">
       <div class="modal-header">
@@ -372,6 +383,12 @@
           <div class="form-group">
             <label for="pdfDate">Ausstellungsdatum</label>
             <input type="date" id="pdfDate" />
+          </div>
+          <div class="form-group form-group-full">
+            <label for="pdfTemplateSelect">Aus Vorlage laden (optional)</label>
+            <select id="pdfTemplateSelect">
+              <option value="">– Keine Vorlage gewählt –</option>
+            </select>
           </div>
         </div>
 
@@ -421,7 +438,7 @@
     </div>
   </div>
 
-  <!-- Lösch-Bestätigung Modal-->
+  <!-- Lösch-Bestätigung Modal -->
   <div class="modal-backdrop" id="modalConfirmDelete" role="dialog" aria-modal="true" aria-labelledby="titleConfirmDelete">
     <div class="modal-dialog modal-dialog-sm">
       <div class="modal-header">

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="only light" />
   <title>JL Physio – Übungsmodus</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="patientenansicht.css" />
 </head>
@@ -28,7 +30,10 @@
               <span class="info-circle"><i class="fa-solid fa-info"></i></span>
               <span>Bitte beachte die allgemeinen Trainingsrichtlinien!</span>
             </span>
-            <i class="fa-solid fa-chevron-down chevron"></i>
+            <span class="summary-right">
+              <span class="accordion-hint"></span>
+              <i class="fa-solid fa-chevron-down chevron"></i>
+            </span>
           </summary>
           <div class="accordion-content">
             <ul>
@@ -42,15 +47,15 @@
             </ul>
           </div>
         </details>
-
-        <button type="button" class="btn btn-exit" id="exit-training-btn">
-            <i class="fa-solid fa-xmark"></i> <span>TRAINING BEENDEN</span>
-        </button>
       </div>
 
       <div class="exercise-header">
-        <span class="section-kicker" id="step-indicator">ÜBUNG 1/1</span>
-        <h1 id="ex-title">Übungsname</h1>
+        <div class="exercise-header-top">
+          <div>
+            <span class="section-kicker" id="step-indicator">ÜBUNG 1/1</span>
+            <h1 id="ex-title">Übungsname</h1>
+          </div>
+        </div>
         <div class="dosage-badges" id="ex-dosage-badges"></div>
       </div>
 
@@ -94,12 +99,21 @@
             <span class="bulb-icon"><i class="fa-regular fa-lightbulb"></i></span>
             <span>Gut zu wissen</span>
           </span>
-          <i class="fa-solid fa-chevron-down chevron"></i>
+          <span class="summary-right">
+            <span class="accordion-hint"></span>
+            <i class="fa-solid fa-chevron-down chevron"></i>
+          </span>
         </summary>
         <div class="accordion-content">
           <ul id="ex-info-list"></ul>
         </div>
       </details>
+
+      <div class="done-action-row">
+        <button type="button" class="btn btn-done-toggle" id="toggle-done-btn" aria-pressed="false">
+          <i class="fa-regular fa-circle-check"></i> <span>ALS ERLEDIGT MARKIEREN</span>
+        </button>
+      </div>
 
       <div class="training-footer">
         <div class="footer-left">
@@ -110,8 +124,8 @@
 
         <div class="progress-wrapper">
           <span class="progress-label">Fortschritt</span>
-          <span class="progress-count" id="progress-text">Übung 1 von 1</span>
-          <progress id="progress-bar" value="1" max="1"></progress>
+          <span class="progress-count" id="progress-text">0 von 1 Übungen geschafft</span>
+          <progress id="progress-bar" value="0" max="1"></progress>
         </div>
 
         <div class="footer-right">
@@ -121,8 +135,20 @@
         </div>
       </div>
 
+      <div class="training-exit-row">
+        <button type="button" class="btn btn-exit" id="exit-training-btn">
+          <i class="fa-solid fa-xmark"></i> <span>TRAINING BEENDEN</span>
+        </button>
+      </div>
+
     </section>
   </main>
+
+  <!-- Toast -->
+  <div class="motivation-toast" id="motivation-toast" role="status" aria-live="polite">
+    <i class="fa-solid fa-check-circle" aria-hidden="true"></i>
+    <span id="motivation-toast-text">Stark gemacht!</span>
+  </div>
 
   <div class="lightbox" id="image-lightbox" aria-hidden="true">
     <div class="lightbox-dialog">

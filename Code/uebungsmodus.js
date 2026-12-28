@@ -1,5 +1,17 @@
 let mergedPlan = [];
 let currentIndex = 0;
+let currentPatientId = null;
+let toastTimer = null;
+let praiseIndex = 0;
+
+// Lob/Motivation
+const praiseMessages = [
+  'Super gemacht! Weiter so!',
+  'Klasse! Du bist auf dem richtigen Weg.',
+  'Eine Übung geschafft – ein Schritt weiter!',
+  'Sehr gut! Jede Bewegung zählt.',
+  'Wunderbar! Du bleibst dran.'
+];
 
 function getTodayKey() {
   const now = new Date();
@@ -7,6 +19,14 @@ function getTodayKey() {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function toArray(val) {
+  if (Array.isArray(val)) return val;
+  if (typeof val === 'string' && val.trim()) {
+    return val.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  }
+  return [];
 }
 
 function preloadImages(plan) {
@@ -20,57 +40,136 @@ function preloadImages(plan) {
   });
 }
 
+function showMotivationToast(message) {
+  const toast = document.getElementById('motivation-toast');
+  const toastText = document.getElementById('motivation-toast-text');
+  if (!toast || !toastText) return;
+
+  toastText.textContent = message;
+  toast.classList.add('show');
+
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 2600);
+}
+
 async function initTraining() {
-  const [uebungenRes, patientenRes] = await Promise.all([
-    fetch('./uebungen.json'),
-    fetch('./fiktive_patienten.json')
-  ]);
+  try {
+    // Auth check
+    const auth = await requireAuth(['patient']);
+    if (!auth) return;
 
-  const uebungen = await uebungenRes.json();
-  const patienten = await patientenRes.json();
-
-  const demoPatient = patienten.find(p =>
-    (p.uebungsplan || []).some(item => {
-      const details = uebungen.find(u => u.id === item.uebungId);
-      return details && Array.isArray(details.gutZuWissen) && details.gutZuWissen.length > 0;
-    })
-  ) || patienten[0];
-
-  const today = getTodayKey();
-  const savedDate = localStorage.getItem('jl_beta_progress_date');
-  let savedProgress = {};
-
-  if (savedDate === today) {
-    savedProgress = JSON.parse(localStorage.getItem('jl_beta_progress')) || {};
-  } else {
-    localStorage.removeItem('jl_beta_progress');
-    localStorage.setItem('jl_beta_progress_date', today);
-  }
-
-  mergedPlan = (demoPatient.uebungsplan || []).map(item => {
-    const details = uebungen.find(u => u.id === item.uebungId);
-    const isDone = savedProgress[item.uebungId] === true;
-    return { ...item, ...details, erledigtHeute: isDone };
-  });
-
-  // Start-Index
-  const savedIndex = sessionStorage.getItem('jl_start_index');
-
-  if (savedIndex !== null) {
-    currentIndex = Number(savedIndex);
-    sessionStorage.removeItem('jl_start_index');
-  } else {
-    const firstOpen = mergedPlan.findIndex(ex => !ex.erledigtHeute);
-    if (firstOpen !== -1) {
-      currentIndex = firstOpen;
-    } else {
-      currentIndex = 0;
+    currentPatientId = auth.profile.patient_id;
+    if (!currentPatientId) {
+      window.location.href = 'index.html';
+      return;
     }
-  }
 
-  preloadImages(mergedPlan);
-  renderCurrentExercise();
-  document.getElementById('training-view').style.display = 'block';
+    const today = getTodayKey();
+
+    // Daten laden
+    const [planRes, exercisesRes, progressRes] = await Promise.all([
+      sb.from('patient_plans')
+        .select('*')
+        .eq('patient_id', currentPatientId)
+        .order('sort_order', { ascending: true }),
+      sb.from('exercises').select('*'),
+      sb.from('daily_progress')
+        .select('uebung_id, erledigt')
+        .eq('patient_id', currentPatientId)
+        .eq('progress_date', today)
+    ]);
+
+    if (planRes.error) throw new Error(`patient_plans: ${planRes.error.message}`);
+    if (exercisesRes.error) throw new Error(`exercises: ${exercisesRes.error.message}`);
+    if (progressRes.error) throw new Error(`daily_progress: ${progressRes.error.message}`);
+
+    const exerciseMap = {};
+    (exercisesRes.data || []).forEach(ex => {
+      exerciseMap[ex.id] = {
+        name: ex.name || ex.id,
+        bildStart: ex.bild_start || '',
+        bildAusfuehrung: ex.bild_ausfuehrung || '',
+        startposition: toArray(ex.startposition),
+        ausfuehrung: toArray(ex.ausfuehrung),
+        zuBeachten: toArray(ex.zu_beachten),
+        gutZuWissen: toArray(ex.gut_zu_wissen)
+      };
+    });
+
+    const progressMap = {};
+    (progressRes.data || []).forEach(row => {
+      progressMap[row.uebung_id] = row.erledigt === true;
+    });
+
+    mergedPlan = (planRes.data || []).map(item => {
+      const details = exerciseMap[item.uebung_id] || { name: item.uebung_id };
+      return {
+        uebungId: item.uebung_id,
+        saetze: item.saetze,
+        wiederholungen: item.wiederholungen,
+        gewicht: item.gewicht,
+        hilfsmittel: item.hilfsmittel,
+        pause: item.pause,
+        haeufigkeit: item.haeufigkeit,
+        ...details,
+        erledigtHeute: progressMap[item.uebung_id] === true
+      };
+    });
+
+    if (mergedPlan.length === 0) {
+      window.location.href = 'index.html';
+      return;
+    }
+
+    // URL Index
+    const params = new URLSearchParams(window.location.search);
+    const urlIndex = params.get('index');
+
+    if (urlIndex !== null && !Number.isNaN(Number(urlIndex))) {
+      currentIndex = Math.max(0, Math.min(Number(urlIndex), mergedPlan.length - 1));
+    } else {
+      const firstOpen = mergedPlan.findIndex(ex => !ex.erledigtHeute);
+      currentIndex = firstOpen !== -1 ? firstOpen : 0;
+    }
+
+    preloadImages(mergedPlan);
+    renderCurrentExercise();
+    document.getElementById('training-view').style.display = 'block';
+  } catch (error) {
+    console.error('Fehler beim Laden des Übungsmodus:', error);
+    window.location.href = 'index.html';
+  }
+}
+
+function updateProgressUI() {
+  const total = mergedPlan.length;
+  const doneCount = mergedPlan.filter(ex => ex.erledigtHeute).length;
+  const progressText = document.getElementById('progress-text');
+  const progressBar = document.getElementById('progress-bar');
+
+  if (progressText) {
+    progressText.textContent = `${doneCount} von ${total} Übungen geschafft`;
+  }
+  if (progressBar) {
+    progressBar.max = total;
+    progressBar.value = doneCount;
+  }
+}
+
+function updateDoneButtonUI(isDone) {
+  const doneBtn = document.getElementById('toggle-done-btn');
+  if (!doneBtn) return;
+
+  doneBtn.classList.toggle('is-done', isDone);
+  doneBtn.setAttribute('aria-pressed', String(isDone));
+
+  if (isDone) {
+    doneBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>ERLEDIGT</span>';
+  } else {
+    doneBtn.innerHTML = '<i class="fa-regular fa-circle-check"></i> <span>ALS ERLEDIGT MARKIEREN</span>';
+  }
 }
 
 function renderCurrentExercise() {
@@ -82,12 +181,14 @@ function renderCurrentExercise() {
   document.getElementById('step-indicator').textContent = `ÜBUNG ${currentIndex + 1}/${total}`;
   document.getElementById('ex-title').textContent = ex.name;
 
+  updateDoneButtonUI(ex.erledigtHeute);
+
   // Badges
   const badgeContainer = document.getElementById('ex-dosage-badges');
   badgeContainer.innerHTML = '';
 
   const badges = [
-    { icon: 'fa-solid fa-rotate', label: 'Dosierung', value: `${ex.saetze} × ${ex.wiederholungen} Wiederholungen` },
+    { icon: 'fa-solid fa-rotate', label: 'Dosierung', value: `${ex.saetze ?? '–'} × ${ex.wiederholungen ?? '–'} Wiederholungen` },
     { icon: 'fa-solid fa-dumbbell', label: 'Gewicht', value: ex.gewicht },
     { icon: 'fa-solid fa-toolbox', label: 'Hilfsmittel', value: ex.hilfsmittel },
     { icon: 'fa-solid fa-hourglass-half', label: 'Pause', value: ex.pause },
@@ -103,7 +204,7 @@ function renderCurrentExercise() {
     }
   });
 
-  // Bilder anzeigen ohne Visibility
+  // Bilder
   function setExerciseImage(imgId, src, altText) {
     const imgEl = document.getElementById(imgId);
     if (!imgEl) return;
@@ -130,12 +231,12 @@ function renderCurrentExercise() {
   setExerciseImage('ex-image-start', ex.bildStart, `${ex.name} – Startposition`);
   setExerciseImage('ex-image-exec', ex.bildAusfuehrung, `${ex.name} – Ausführung`);
 
-  // Listen füllen
+  // Listen
   fillList('ex-start-list', ex.startposition);
   fillList('ex-exec-list', ex.ausfuehrung);
   fillList('ex-cues-list', ex.zuBeachten);
 
-  // Gut zu wissen
+  // Infos
   const infoBox = document.getElementById('ex-info-box');
   infoBox.removeAttribute('open');
   if (ex.gutZuWissen && ex.gutZuWissen.length > 0) {
@@ -145,30 +246,19 @@ function renderCurrentExercise() {
     infoBox.style.display = 'none';
   }
 
-  // Fortschrittsleiste
-  const currentStep = currentIndex + 1;
-  document.getElementById('progress-text').textContent = `Übung ${currentStep} von ${total}`;
-  const progressBar = document.getElementById('progress-bar');
-  progressBar.max = total;
-  progressBar.value = currentStep;
+  // Fortschritt
+  updateProgressUI();
 
   // Buttons
   const prevBtn = document.getElementById('prev-exercise-btn');
   const nextBtn = document.getElementById('next-exercise-btn');
-  const topExitBtn = document.getElementById('exit-training-btn');
 
-  if (isFirst) {
-    prevBtn.style.visibility = 'hidden';
-  } else {
-    prevBtn.style.visibility = 'visible';
-  }
+  prevBtn.style.visibility = isFirst ? 'hidden' : 'visible';
 
   if (isLast) {
-    nextBtn.innerHTML = '<span>TRAINING ABSCHLIESSEN</span> <i class="fa-solid fa-check"></i>';
-    topExitBtn.style.visibility = 'hidden';
+    nextBtn.innerHTML = '<span>ZUR ÜBERSICHT</span> <i class="fa-solid fa-check"></i>';
   } else {
     nextBtn.innerHTML = '<span>NÄCHSTE ÜBUNG</span> <i class="fa-solid fa-arrow-right"></i>';
-    topExitBtn.style.visibility = 'visible';
   }
 }
 
@@ -182,6 +272,27 @@ function fillList(elementId, items) {
   });
 }
 
+// Erledigt-Toggle
+async function handleToggleDone() {
+  const currentEx = mergedPlan[currentIndex];
+  if (!currentEx) return;
+
+  const newStatus = !currentEx.erledigtHeute;
+  currentEx.erledigtHeute = newStatus;
+
+  updateDoneButtonUI(newStatus);
+  updateProgressUI();
+
+  if (newStatus) {
+    const message = praiseMessages[praiseIndex % praiseMessages.length];
+    praiseIndex++;
+    showMotivationToast(message);
+  }
+
+  await saveProgress(currentEx.uebungId, newStatus);
+}
+
+// Nur Navigation
 function handlePrevExercise() {
   if (currentIndex > 0) {
     currentIndex--;
@@ -190,10 +301,8 @@ function handlePrevExercise() {
   }
 }
 
+// Nur Navigation
 function handleNextExercise() {
-  mergedPlan[currentIndex].erledigtHeute = true;
-  saveProgress();
-
   if (currentIndex < mergedPlan.length - 1) {
     currentIndex++;
     renderCurrentExercise();
@@ -203,13 +312,24 @@ function handleNextExercise() {
   }
 }
 
-function saveProgress() {
-  const progressMap = {};
-  mergedPlan.forEach(ex => {
-    progressMap[ex.uebungId] = ex.erledigtHeute;
-  });
-  localStorage.setItem('jl_beta_progress', JSON.stringify(progressMap));
-  localStorage.setItem('jl_beta_progress_date', getTodayKey());
+async function saveProgress(uebungId, isDone) {
+  if (!currentPatientId || !uebungId) return;
+  const today = getTodayKey();
+
+  const { error } = await sb.from('daily_progress').upsert(
+    {
+      patient_id: currentPatientId,
+      uebung_id: uebungId,
+      progress_date: today,
+      erledigt: isDone,
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: 'patient_id,uebung_id,progress_date' }
+  );
+
+  if (error) {
+    console.error('Fehler beim Speichern des Fortschritts:', error);
+  }
 }
 
 // Lightbox
@@ -255,6 +375,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+document.getElementById('toggle-done-btn').addEventListener('click', handleToggleDone);
 document.getElementById('prev-exercise-btn').addEventListener('click', handlePrevExercise);
 document.getElementById('next-exercise-btn').addEventListener('click', handleNextExercise);
 document.getElementById('exit-training-btn').addEventListener('click', () => {

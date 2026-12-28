@@ -207,6 +207,48 @@ nav {
   border-bottom-color: var(--primary-dark);
 }
 
+/* Header Actions*/
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.header-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background-color: var(--white);
+  color: var(--text-dark);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.header-pill-btn i {
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.header-pill-btn-logout:hover {
+  border-color: var(--accent-terracotta);
+  background-color: rgba(184, 131, 115, 0.08);
+  color: var(--accent-terracotta);
+}
+
+.header-pill-btn-logout:hover i {
+  color: var(--accent-terracotta);
+}
+
 /* Willkommen-Banner */
 .hero-welcome {
   width: 100%;
@@ -220,7 +262,7 @@ nav {
       rgba(111, 138, 109, 0.55) 55%,
       rgba(111, 138, 109, 0.05) 100%
     ),
-    url('willkommen-bild.jpg');
+    url('patientenverwaltung-bild.jpg');
   background-size: cover;
   background-position: center 15%;
   padding: 40px 0;
@@ -576,7 +618,7 @@ h3 {
 
 .personal-data-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 18px 28px;
 }
 
@@ -813,6 +855,70 @@ h3 {
 .form-group select:focus {
   outline: none;
   border-color: var(--primary-dark);
+}
+
+/* Suchbare Patienten-Combobox im Modal „Plan zuweisen“ */
+.patient-combobox {
+  position: relative;
+}
+
+.combobox-input-wrap {
+  position: relative;
+}
+
+.combobox-input-wrap i {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.combobox-input-wrap input {
+  padding-left: 38px;
+}
+
+.combobox-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  list-style: none;
+  background-color: var(--white);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 60, 41, 0.14);
+  z-index: 50;
+  padding: 6px;
+}
+
+.combobox-option {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.combobox-option strong {
+  color: var(--primary-dark);
+}
+
+.combobox-option:hover,
+.combobox-option.selected {
+  background-color: rgba(127, 156, 138, 0.22);
+}
+
+.combobox-empty {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .input-readonly {

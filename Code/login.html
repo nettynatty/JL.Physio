@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="only light" />
+  <title>JL Physio – Anmeldung</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="patientenansicht.css" />
+  <link rel="stylesheet" href="login.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js" defer></script>
+  <script src="login.js" defer></script>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <a href="login.html" class="brand" aria-label="JL Physio">
+        <img src="logo.png" alt="JL Physio Logo" class="brand-logo-img" />
+      </a>
+    </div>
+  </header>
+
+  <main class="login-main">
+    <div class="login-card">
+      <div class="login-header">
+        <span class="section-kicker">Willkommen</span>
+        <h1>Anmeldung</h1>
+        <p>Melde dich mit deinen persönlichen Zugangsdaten an.</p>
+      </div>
+
+      <div class="login-error" id="loginErrorBox" role="alert" hidden>
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <span id="loginErrorText">E-Mail oder Passwort ist nicht korrekt.</span>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="loginEmail">E-Mail-Adresse</label>
+          <input
+            type="email"
+            id="loginEmail"
+            placeholder="name@beispiel.at"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Passwort</label>
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="loginPassword"
+              placeholder="Passwort eingeben"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              class="toggle-password-btn"
+              id="togglePasswordBtn"
+              aria-label="Passwort anzeigen"
+            >
+              <i class="fa-regular fa-eye" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-login-submit" id="loginSubmitBtn">
+          <span>Anmelden</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>JL Physio – Ihr digitaler Übungsbegleiter &bull; by Jasmin Lacher, BSc.</span>
+      <span class="footer-credit-right">
+        Konzeption, Design &amp; Entwicklung by Natalie Marie Neumayer
+      </span>
+    </div>
+  </footer>
+
+</body>
+</html>

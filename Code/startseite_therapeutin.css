@@ -186,6 +186,196 @@ nav {
   border-bottom-color: var(--primary-dark);
 }
 
+/* Header-Container für Suche + Buttons */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Pill-Buttons exakt im Stil der Suchleiste */
+.header-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background-color: var(--white);
+  color: var(--text-dark);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.header-pill-btn i {
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.header-pill-btn:hover {
+  border-color: var(--primary-dark);
+  background-color: #F7F5EE;
+  color: var(--primary-dark);
+}
+
+.header-pill-btn:hover i {
+  color: var(--primary-dark);
+}
+
+/* Logout-Button beim Hover dezent in deinem Terracotta-Ton */
+.header-pill-btn-logout:hover {
+  border-color: var(--accent-terracotta);
+  background-color: rgba(184, 131, 115, 0.08);
+  color: var(--accent-terracotta);
+}
+
+.header-pill-btn-logout:hover i {
+  color: var(--accent-terracotta);
+}
+
+/* Modal: Passwort ändern (im JL-Physio-Design) */
+.pw-modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 60, 41, 0.35);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pw-modal-backdrop.open {
+  display: flex;
+}
+
+.pw-modal-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 24px 26px;
+  box-shadow: 0 16px 40px rgba(0, 60, 41, 0.14);
+}
+
+.pw-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.pw-modal-header h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 22px;
+  color: var(--primary-dark);
+}
+
+.pw-modal-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.2s ease;
+}
+
+.pw-modal-close:hover {
+  color: var(--primary-dark);
+}
+
+.pw-field {
+  margin-bottom: 14px;
+}
+
+.pw-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 6px;
+}
+
+.pw-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background-color: var(--white);
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text-dark);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.pw-field input:focus {
+  border-color: var(--primary-dark);
+}
+
+.pw-feedback {
+  min-height: 1.2em;
+  margin: 6px 0 12px;
+  font-size: 13px;
+  color: var(--accent-terracotta);
+}
+
+.pw-feedback.success {
+  color: var(--primary-dark);
+}
+
+.pw-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pw-btn-secondary,
+.pw-btn-primary {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.pw-btn-secondary {
+  border: 1px solid var(--border-light);
+  background: var(--white);
+  color: var(--text-dark);
+}
+
+.pw-btn-secondary:hover {
+  border-color: var(--primary-dark);
+  background: #F7F5EE;
+}
+
+.pw-btn-primary {
+  border: 1px solid var(--primary-dark);
+  background: var(--primary-dark);
+  color: var(--bg-cream);
+}
+
+.pw-btn-primary:hover {
+  background: var(--primary-olive);
+  border-color: var(--primary-olive);
+}
+
 /* Willkommen-Banner */
 .hero-welcome {
   width: 100%;
@@ -199,9 +389,9 @@ nav {
       rgba(111, 138, 109, 0.55) 55%,
       rgba(111, 138, 109, 0.05) 100%
     ),
-    url('willkommen-bild.jpg');
+    url('home-bild.jpg');
   background-size: cover;
-  background-position: center 15%;
+  background-position: center 25%;
   padding: 40px 0;
   margin-bottom: 40px;
 }

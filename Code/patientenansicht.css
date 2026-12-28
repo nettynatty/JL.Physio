@@ -3,7 +3,7 @@
 :root {
   color-scheme: only light;
 
-  /* Hauptfarbpalette */
+  /* Hauptfarben */
   --primary-dark: #003C29;
   --primary-olive: #6F8A6D;
   --primary-sage: #7F9C8A;
@@ -15,13 +15,13 @@
   --accent-taupe: #B2A99B;
   --accent-taupe-dark: #91887C;
 
-  /* Neutrale Farben */
+  /* Neutralfarben */
   --text-dark: #212121;
   --text-muted: #68736F;
   --border-light: #DCD9D0;
   --white: #FFFFFF;
 
-  /* Schriftarten */
+  /* Schriften */
   --font-heading: 'Playfair Display', Georgia, serif;
   --font-body: 'Lato', sans-serif;
 }
@@ -37,8 +37,8 @@ body {
   color: var(--text-dark);
   font-family: var(--font-body);
   font-weight: 400;
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 17px;
+  line-height: 1.6;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -85,7 +85,183 @@ header {
   text-decoration: none;
 }
 
-/* Welcome-Banner */
+/* Header Buttons */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.header-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background-color: var(--white);
+  color: var(--text-dark);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.header-pill-btn i {
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.header-pill-btn:hover {
+  border-color: var(--primary-dark);
+  background-color: #F7F5EE;
+  color: var(--primary-dark);
+}
+
+.header-pill-btn:hover i {
+  color: var(--primary-dark);
+}
+
+.header-pill-btn-logout:hover {
+  border-color: var(--accent-terracotta);
+  background-color: rgba(184, 131, 115, 0.08);
+  color: var(--accent-terracotta);
+}
+
+.header-pill-btn-logout:hover i {
+  color: var(--accent-terracotta);
+}
+
+/* Passwort Modal */
+.pw-modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 60, 41, 0.35);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pw-modal-backdrop.open {
+  display: flex;
+}
+
+.pw-modal-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 24px 26px;
+  box-shadow: 0 16px 40px rgba(0, 60, 41, 0.14);
+}
+
+.pw-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.pw-modal-header h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 22px;
+  color: var(--primary-dark);
+}
+
+.pw-modal-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.pw-field {
+  margin-bottom: 14px;
+}
+
+.pw-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 6px;
+}
+
+.pw-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background-color: var(--white);
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--text-dark);
+  outline: none;
+}
+
+.pw-field input:focus {
+  border-color: var(--primary-dark);
+}
+
+.pw-feedback {
+  min-height: 1.2em;
+  margin: 6px 0 12px;
+  font-size: 13px;
+  color: var(--accent-terracotta);
+}
+
+.pw-feedback.success {
+  color: var(--primary-dark);
+}
+
+.pw-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pw-btn-secondary,
+.pw-btn-primary {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pw-btn-secondary {
+  border: 1px solid var(--border-light);
+  background: var(--white);
+  color: var(--text-dark);
+}
+
+.pw-btn-primary {
+  border: 1px solid var(--primary-dark);
+  background: var(--primary-dark);
+  color: var(--bg-cream);
+}
+
+.pw-btn-primary:hover {
+  background: var(--primary-olive);
+  border-color: var(--primary-olive);
+}
+
+/* Welcome Banner */
 .hero-welcome {
   width: 100%;
   min-height: clamp(260px, 24vw, 420px);
@@ -98,9 +274,9 @@ header {
       rgba(111, 138, 109, 0.55) 55%,
       rgba(111, 138, 109, 0.05) 100%
     ),
-    url('welcome-bild.jpg');
+    url('patientenansicht-bild.jpg');
   background-size: cover;
-  background-position: center 70%;
+  background-position: center 45%;
   padding: 40px 0;
   margin-bottom: 40px;
 }
@@ -121,11 +297,11 @@ header {
 }
 
 .hero-welcome p {
-  font-size: 16px;
+  font-size: 17px;
   color: rgba(252, 251, 247, 0.95);
 }
 
-/* Allgemeines */
+/* Allgemein */
 main {
   width: 100%;
   max-width: 860px;
@@ -152,7 +328,7 @@ h2 {
 }
 
 h3 {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   margin-bottom: 12px;
 }
@@ -191,7 +367,7 @@ h3 {
 }
 
 .muted-text {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text-muted);
   margin: 6px 0 20px;
 }
@@ -201,11 +377,11 @@ h3 {
   background-color: var(--white);
   border: 1px solid var(--border-light);
   border-radius: 12px;
-  padding: 22px 26px;
+  padding: 24px 28px;
   margin-bottom: 18px;
 }
 
-/* Tagesplan Card */
+/* Status Card */
 .status-card {
   display: flex;
   justify-content: space-between;
@@ -213,20 +389,51 @@ h3 {
   gap: 24px;
 }
 
+.status-card-highlight {
+  background-color: var(--white);
+  border: 1.5px solid var(--primary-sage);
+  border-left: 6px solid var(--primary-dark);
+  box-shadow: 0 10px 28px rgba(0, 60, 41, 0.08);
+  padding: 28px 32px;
+}
+
+.status-kicker {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--primary-sage);
+  margin-bottom: 6px;
+}
+
+.status-subtitle {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--primary-olive);
+  margin: 2px 0 8px;
+}
+
+.status-card-highlight h3 {
+  font-size: 24px;
+  margin-bottom: 4px;
+  color: var(--primary-dark);
+}
+
 .status-card-content {
   flex: 1;
 }
 
 .status-card-icon {
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
-  background-color: rgba(127, 156, 138, 0.16);
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background-color: rgba(127, 156, 138, 0.2);
   color: var(--primary-dark);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 30px;
   flex-shrink: 0;
 }
 
@@ -248,7 +455,7 @@ h3 {
   border: 1px solid transparent;
 }
 
-/* Primary Button (Nächste Übung, Training starten etc.) */
+/* Primary Button */
 .btn-primary {
   background-color: var(--accent-terracotta);
   color: var(--white);
@@ -259,7 +466,7 @@ h3 {
   transform: translateY(-1px);
 }
 
-/* Secondary Button (Vorherige Übung) */
+/* Secondary Button */
 .btn-prev {
   background-color: rgba(184, 131, 115, 0.1);
   color: var(--accent-terracotta);
@@ -272,7 +479,45 @@ h3 {
   transform: translateY(-1px);
 }
 
-/* Beenden-Button */
+/* Erledigt Toggle Button */
+.btn-done-toggle {
+  background-color: var(--white);
+  color: var(--primary-dark);
+  border: 1.5px solid var(--primary-sage);
+  padding: 11px 22px;
+  white-space: nowrap;
+}
+
+.btn-done-toggle:hover {
+  background-color: rgba(127, 156, 138, 0.14);
+  border-color: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+.btn-done-toggle.is-done {
+  background-color: var(--primary-dark);
+  color: var(--bg-cream);
+  border-color: var(--primary-dark);
+}
+
+.btn-done-toggle.is-done:hover {
+  background-color: var(--primary-olive);
+  border-color: var(--primary-olive);
+}
+
+/* Erledigt-Button Zeile */
+.done-action-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.done-action-row .btn-done-toggle {
+  padding: 11px 22px;
+  font-size: 13px;
+}
+
+/* Exit Button */
 .btn-exit {
   background-color: rgba(178, 169, 155, 0.14);
   color: var(--text-muted);
@@ -287,7 +532,13 @@ h3 {
   border-color: var(--accent-taupe-dark);
 }
 
-/* Tagesplan Übersicht*/
+.training-exit-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+/* Übersicht */
 .overview-list-section {
   margin-top: 40px;
 }
@@ -304,6 +555,7 @@ h3 {
   border: 1px solid var(--border-light);
   border-radius: 12px;
   padding: 16px 22px;
+  font-size: 17px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -331,7 +583,7 @@ h3 {
   color: var(--primary-dark);
 }
 
-/* Traingsmodus */
+/* Trainingsmodus */
 .training-top-bar {
   display: flex;
   justify-content: space-between;
@@ -340,12 +592,18 @@ h3 {
   margin-bottom: 28px;
 }
 
-/* Akkordeon (Trainingsrichtlinien & Gut zu wissen) */
+/* Akkordeon */
 .accordion-box {
   background-color: var(--white);
-  border: 1px solid var(--border-light);
+  border: 1.5px solid var(--primary-sage);
   border-radius: 12px;
   flex: 1;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.accordion-box:hover {
+  border-color: var(--primary-dark);
+  box-shadow: 0 4px 14px rgba(0, 60, 41, 0.08);
 }
 
 .info-accordion {
@@ -354,14 +612,23 @@ h3 {
 
 .accordion-box summary {
   list-style: none;
-  padding: 12px 18px;
+  padding: 14px 18px;
   cursor: pointer;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 14px;
+  gap: 12px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--primary-dark);
+  background-color: rgba(127, 156, 138, 0.06);
+  border-radius: 10px;
+  transition: background-color 0.2s ease;
+}
+
+.accordion-box[open] summary {
+  border-radius: 10px 10px 0 0;
+  background-color: rgba(127, 156, 138, 0.12);
 }
 
 .accordion-box summary::-webkit-details-marker {
@@ -372,6 +639,13 @@ h3 {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.summary-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .info-circle, .bulb-icon {
@@ -387,10 +661,39 @@ h3 {
   flex-shrink: 0;
 }
 
-.accordion-box .chevron {
-  transition: transform 0.2s ease;
-  font-size: 13px;
+.accordion-hint {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
   color: var(--text-muted);
+}
+
+/* Text wechselt automatisch je nach Zustand */
+.accordion-box .accordion-hint::before {
+  content: "Anzeigen";
+}
+
+.accordion-box[open] .accordion-hint::before {
+  content: "Schließen";
+}
+
+.accordion-box .chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: rgba(127, 156, 138, 0.22);
+  color: var(--primary-dark);
+  font-size: 13px;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.accordion-box:hover .chevron {
+  background-color: var(--primary-sage);
+  color: var(--white);
 }
 
 .accordion-box[open] .chevron {
@@ -398,8 +701,9 @@ h3 {
 }
 
 .accordion-content {
-  padding: 12px 22px 18px 36px;
-  font-size: 14px;
+  padding: 14px 22px 18px 36px;
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--text-muted);
   border-top: 1px solid var(--border-light);
 }
@@ -412,16 +716,24 @@ h3 {
   color: var(--text-dark);
 }
 
-/* Übungs-Header und Badges */
+/* Übungs-Header */
 .exercise-header {
   margin-bottom: 24px;
+}
+
+.exercise-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .dosage-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .dosage-pill {
@@ -430,7 +742,7 @@ h3 {
   gap: 7px;
   background-color: var(--white);
   color: var(--text-dark);
-  font-size: 13px;
+  font-size: 14px;
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-light);
@@ -446,7 +758,7 @@ h3 {
   font-weight: 700;
 }
 
-/* Anleitungs-Cards*/
+/* Anleitungen */
 .instruction-card {
   display: flex;
   justify-content: space-between;
@@ -508,7 +820,7 @@ h3 {
   transform: scale(1.06);
 }
 
-/* Großansicht/Lightbox */
+/* Lightbox */
 .lightbox {
   position: fixed;
   inset: 0;
@@ -580,7 +892,8 @@ h3 {
 .clean-list {
   padding-left: 18px;
   color: var(--text-dark);
-  font-size: 15px;
+  font-size: 16.5px;
+  line-height: 1.65;
 }
 
 .clean-list li {
@@ -591,7 +904,7 @@ h3 {
   color: var(--primary-sage);
 }
 
-/* Zu beachten Card*/
+/* Hinweise */
 .caution-header {
   display: flex;
   align-items: center;
@@ -616,13 +929,45 @@ h3 {
   flex-shrink: 0;
 }
 
-/* Trainingsnavigation*/
+/* Toast */
+.motivation-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%) translateY(24px);
+  background-color: var(--primary-dark);
+  color: var(--bg-cream);
+  padding: 12px 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 12px 28px rgba(0, 60, 41, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3000;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.motivation-toast i {
+  color: var(--primary-sage);
+  font-size: 16px;
+}
+
+.motivation-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Navigation */
 .training-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-top: 32px;
+  margin-top: 20px;
   padding-top: 24px;
   border-top: 1px solid var(--border-light);
 }
@@ -636,13 +981,13 @@ h3 {
 }
 
 .progress-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--primary-dark);
 }
 
 .progress-count {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 
@@ -719,7 +1064,6 @@ footer {
 }
 
 @media (max-width: 650px) {
-
   .header-top {
     height: 84px;
   }
@@ -729,9 +1073,36 @@ footer {
     margin-left: -12px;
   }
 
+  h1 {
+    font-size: 26px;
+  }
+
+  .status-card-highlight h3 {
+    font-size: 22px;
+  }
+
+  .hero-welcome h2 {
+    font-size: 26px;
+  }
+
+  .overview-list li {
+    font-size: 16px;
+    padding: 16px 18px;
+  }
+
   .status-card {
     flex-direction: column-reverse;
     align-items: flex-start;
+  }
+
+  .exercise-header-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .btn-done-toggle,
+  .done-action-row .btn-done-toggle {
+    width: 100%;
   }
 
   .training-top-bar {
@@ -753,7 +1124,7 @@ footer {
     gap: 16px;
   }
 
-  .footer-left, .footer-right, .footer-left .btn, .footer-right .btn {
+  .footer-left, .footer-right, .footer-left .btn, .footer-right .btn, .training-exit-row .btn {
     width: 100%;
   }
 }
